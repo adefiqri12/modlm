@@ -8,8 +8,8 @@ import torch
 PAD_TOKEN = "<|pad|>"
 USER_TOKEN = "<|user|>"
 ASSISTANT_TOKEN = "<|assistant|>"
-EOT_TOKEN = "<|eot|>"
-CHAT_SPECIAL_TOKENS = (PAD_TOKEN, USER_TOKEN, ASSISTANT_TOKEN, EOT_TOKEN)
+EOS_TOKEN = "<|eos|>"
+CHAT_SPECIAL_TOKENS = (PAD_TOKEN, USER_TOKEN, ASSISTANT_TOKEN, EOS_TOKEN)
 
 DOLLY_15K_URL = (
     "https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/main/databricks-dolly-15k.jsonl"
@@ -41,9 +41,9 @@ def format_chat_prompt(messages, add_generation_prompt=True):
         role = msg.get("role")
         content = (msg.get("content") or "").strip()
         if role == "user":
-            parts.append(f"{USER_TOKEN}\n{content}{EOT_TOKEN}\n")
+            parts.append(f"{USER_TOKEN}\n{content}{EOS_TOKEN}\n")
         elif role == "assistant":
-            parts.append(f"{ASSISTANT_TOKEN}\n{content}{EOT_TOKEN}\n")
+            parts.append(f"{ASSISTANT_TOKEN}\n{content}{EOS_TOKEN}\n")
         else:
             raise ValueError(f"Unsupported chat role: {role!r}")
 
@@ -53,14 +53,14 @@ def format_chat_prompt(messages, add_generation_prompt=True):
 
 
 def encode_chat_example(messages, tokenizer, block_size=256):
-    for tok in (USER_TOKEN, ASSISTANT_TOKEN, EOT_TOKEN):
+    for tok in (USER_TOKEN, ASSISTANT_TOKEN, EOS_TOKEN):
         if tok not in tokenizer.special_tokens:
             raise ValueError(f"Tokenizer missing required special token {tok!r}")
 
     if not messages:
         raise ValueError("messages must be non-empty")
 
-    eot_id = tokenizer.special_tokens[EOT_TOKEN]
+    eos_id = tokenizer.special_tokens[EOS_TOKEN]
     full_ids = []
     full_labels = []
 
@@ -68,12 +68,12 @@ def encode_chat_example(messages, tokenizer, block_size=256):
         role = msg.get("role")
         content = (msg.get("content") or "").strip()
         if role == "user":
-            turn_ids = tokenizer.encode(f"{USER_TOKEN}\n{content}{EOT_TOKEN}\n")
+            turn_ids = tokenizer.encode(f"{USER_TOKEN}\n{content}{EOS_TOKEN}\n")
             full_ids.extend(turn_ids)
             full_labels.extend([-100] * len(turn_ids))
         elif role == "assistant":
             header_ids = tokenizer.encode(f"{ASSISTANT_TOKEN}\n")
-            reply_ids = tokenizer.encode(f"{content}{EOT_TOKEN}")
+            reply_ids = tokenizer.encode(f"{content}{EOS_TOKEN}")
             full_ids.extend(header_ids)
             full_labels.extend([-100] * len(header_ids))
             full_ids.extend(reply_ids)
@@ -94,15 +94,15 @@ def encode_chat_example(messages, tokenizer, block_size=256):
         min_reply_tokens = min(16, max_full_len // 2)
 
         if first_reply <= max_full_len - min_reply_tokens:
-            full_ids = full_ids[: max_full_len - 1] + [eot_id]
-            full_labels = full_labels[: max_full_len - 1] + [eot_id]
+            full_ids = full_ids[: max_full_len - 1] + [eos_id]
+            full_labels = full_labels[: max_full_len - 1] + [eos_id]
         else:
-            header_tail = tokenizer.encode(f"{EOT_TOKEN}\n{ASSISTANT_TOKEN}\n")
+            header_tail = tokenizer.encode(f"{EOS_TOKEN}\n{ASSISTANT_TOKEN}\n")
             prompt_budget = max(0, max_full_len - min_reply_tokens - len(header_tail))
             prompt_ids = full_ids[:prompt_budget] + header_tail
             prompt_labels = [-100] * len(prompt_ids)
             reply_budget = max_full_len - len(prompt_ids)
-            reply_slice = full_ids[first_reply : first_reply + reply_budget - 1] + [eot_id]
+            reply_slice = full_ids[first_reply : first_reply + reply_budget - 1] + [eos_id]
             full_ids = prompt_ids + reply_slice
             full_labels = prompt_labels + reply_slice
 

@@ -183,9 +183,9 @@ def estimate_loss_chat(model, loaders, eval_iters=25):
 
 
 def score_chat_responses(results):
-    """Scores chat replies on EOT stopping, non-emptiness, and bigram diversity."""
+    """Scores chat replies on EOS stopping, non-emptiness, and bigram diversity."""
     n = max(len(results), 1)
-    eot_hits = sum(1 for r in results if r.get("stopped_on_eot", False))
+    eos_hits = sum(1 for r in results if r.get("stopped_on_eos", False))
     non_empty = sum(1 for r in results if (r.get("reply") or "").strip())
 
     all_words = []
@@ -195,7 +195,7 @@ def score_chat_responses(results):
     bigrams = list(zip(all_words, all_words[1:]))
     distinct_2 = (len(set(bigrams)) / max(len(bigrams), 1)) * 100.0
     return {
-        "eot_rate": (eot_hits / n) * 100.0,
+        "eos_rate": (eos_hits / n) * 100.0,
         "non_empty_rate": (non_empty / n) * 100.0,
         "distinct_2": distinct_2,
         "avg_reply_words": len(all_words) / n,

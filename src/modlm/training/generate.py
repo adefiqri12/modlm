@@ -1,6 +1,6 @@
 import torch
 
-from modlm.data.chat import EOT_TOKEN, format_chat_prompt
+from modlm.data.chat import EOS_TOKEN, format_chat_prompt
 
 
 @torch.no_grad()
@@ -115,12 +115,12 @@ def generate_chat_reply(
 
     prompt = format_chat_prompt(messages, add_generation_prompt=True)
     prompt_ids = tokenizer.encode(prompt)
-    eot_id = tokenizer.special_tokens.get(EOT_TOKEN)
+    eos_id = tokenizer.special_tokens.get(EOS_TOKEN)
 
     idx = torch.tensor([prompt_ids], dtype=torch.long, device=device)
     generated_ids = []
     past_kvs = None
-    stopped_on_eot = False
+    stopped_on_eos = False
     printed_len = 0
 
     for _ in range(max_new_tokens):
@@ -140,8 +140,8 @@ def generate_chat_reply(
         probs = torch.softmax(logits, dim=-1)
         next_id = torch.multinomial(probs, num_samples=1)
         tid = next_id.item()
-        if eot_id is not None and tid == eot_id:
-            stopped_on_eot = True
+        if eos_id is not None and tid == eos_id:
+            stopped_on_eos = True
             break
 
         idx = torch.cat((idx, next_id), dim=1)
@@ -160,5 +160,5 @@ def generate_chat_reply(
 
     reply = tokenizer.decode(generated_ids).strip()
     if return_meta:
-        return {"reply": reply, "stopped_on_eot": stopped_on_eot, "num_tokens": len(generated_ids)}
+        return {"reply": reply, "stopped_on_eos": stopped_on_eos, "num_tokens": len(generated_ids)}
     return reply

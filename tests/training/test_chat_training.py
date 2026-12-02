@@ -3,7 +3,7 @@ import math
 import torch
 
 from modlm.architectures import GPT2
-from modlm.data import CHAT_SPECIAL_TOKENS, EOT_TOKEN, ByteBPE, ChatSFTLoader
+from modlm.data import CHAT_SPECIAL_TOKENS, EOS_TOKEN, ByteBPE, ChatSFTLoader
 from modlm.training import (
     RawAdamW,
     estimate_loss_chat,
@@ -63,20 +63,20 @@ def test_estimate_loss_chat_and_score_chat_responses():
 
     scores = score_chat_responses(
         [
-            {"reply": "Paris is the capital.", "stopped_on_eot": True},
-            {"reply": "", "stopped_on_eot": False},
+            {"reply": "Paris is the capital.", "stopped_on_eos": True},
+            {"reply": "", "stopped_on_eos": False},
         ]
     )
-    assert scores["eot_rate"] == 50.0
+    assert scores["eos_rate"] == 50.0
     assert scores["non_empty_rate"] == 50.0
     assert 0.0 <= scores["distinct_2"] <= 100.0
     assert scores["avg_reply_words"] == 2.0
 
 
-def test_generate_chat_reply_stops_on_eot():
+def test_generate_chat_reply_stops_on_eos():
     torch.manual_seed(0)
     tok = _make_chat_bpe()
-    eot_id = tok.special_tokens[EOT_TOKEN]
+    eos_id = tok.special_tokens[EOS_TOKEN]
     model = GPT2(
         vocab_size=tok.vocab_size,
         block_size=48,
@@ -86,11 +86,11 @@ def test_generate_chat_reply_stops_on_eot():
         dropout=0.0,
         causal=True,
     )
-    # Bias ln_f + lm_head so the model immediately predicts EOT_TOKEN
+    # Bias ln_f + lm_head so the model immediately predicts EOS_TOKEN
     with torch.no_grad():
         model.ln_f.bias.fill_(1.0)
         model.lm_head.weight.zero_()
-        model.lm_head.weight[eot_id].fill_(10.0)
+        model.lm_head.weight[eos_id].fill_(10.0)
 
     res = generate_chat_reply(
         model,
@@ -102,7 +102,7 @@ def test_generate_chat_reply_stops_on_eot():
         device="cpu",
         return_meta=True,
     )
-    assert res["stopped_on_eot"] is True
+    assert res["stopped_on_eos"] is True
     assert res["num_tokens"] == 0
     assert res["reply"] == ""
 
@@ -114,6 +114,6 @@ def test_generate_chat_reply_stops_on_eot():
         temperature=1.0,
         top_k=5,
         device="cpu",
-        eos_token_id=eot_id,
+        eos_token_id=eos_id,
     )
-    assert out == f"Hi{EOT_TOKEN}"
+    assert out == f"Hi{EOS_TOKEN}"

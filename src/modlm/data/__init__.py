@@ -1,7 +1,7 @@
 from .chat import (
     ASSISTANT_TOKEN,
     CHAT_SPECIAL_TOKENS,
-    EOT_TOKEN,
+    EOS_TOKEN,
     PAD_TOKEN,
     USER_TOKEN,
     ChatSFTLoader,
@@ -26,7 +26,7 @@ __all__ = [
     "PAD_TOKEN",
     "USER_TOKEN",
     "ASSISTANT_TOKEN",
-    "EOT_TOKEN",
+    "EOS_TOKEN",
     "CHAT_SPECIAL_TOKENS",
     "format_dolly_messages",
     "format_chat_prompt",

@@ -3,7 +3,7 @@ import torch
 from modlm.data import (
     ASSISTANT_TOKEN,
     CHAT_SPECIAL_TOKENS,
-    EOT_TOKEN,
+    EOS_TOKEN,
     PAD_TOKEN,
     USER_TOKEN,
     ByteBPE,
@@ -50,11 +50,11 @@ def test_format_dolly_messages_and_prompt_roundtrip():
     assert "Context:\nParis is in France." in msgs_ctx[0]["content"]
 
     prompt = format_chat_prompt(msgs[:1], add_generation_prompt=True)
-    assert prompt == f"{USER_TOKEN}\nWhat is 2 + 2?{EOT_TOKEN}\n{ASSISTANT_TOKEN}\n"
+    assert prompt == f"{USER_TOKEN}\nWhat is 2 + 2?{EOS_TOKEN}\n{ASSISTANT_TOKEN}\n"
     assert tok.decode(tok.encode(prompt)) == prompt
 
 
-def test_encode_chat_example_masks_prompt_and_keeps_eot_in_loss():
+def test_encode_chat_example_masks_prompt_and_keeps_eos_in_loss():
     torch.manual_seed(0)
     tok = _make_chat_bpe()
     msgs = [
@@ -67,8 +67,8 @@ def test_encode_chat_example_masks_prompt_and_keeps_eot_in_loss():
     assert x.dtype == torch.long
     assert y.dtype == torch.long
 
-    eot_id = tok.special_tokens[EOT_TOKEN]
-    assert y[-1].item() == eot_id
+    eos_id = tok.special_tokens[EOS_TOKEN]
+    assert y[-1].item() == eos_id
 
     prompt_ids = tok.encode(format_chat_prompt(msgs[:1], add_generation_prompt=True))
     prompt_len = len(prompt_ids)
@@ -76,10 +76,10 @@ def test_encode_chat_example_masks_prompt_and_keeps_eot_in_loss():
     assert (y[prompt_len - 1 :] != -100).all()
 
     reply_tokens = y[prompt_len - 1 :].tolist()
-    assert tok.decode(reply_tokens) == f"Hello!{EOT_TOKEN}"
+    assert tok.decode(reply_tokens) == f"Hello!{EOS_TOKEN}"
 
 
-def test_encode_chat_example_truncation_preserves_eot():
+def test_encode_chat_example_truncation_preserves_eos():
     torch.manual_seed(0)
     tok = _make_chat_bpe()
     msgs = [
@@ -90,7 +90,7 @@ def test_encode_chat_example_truncation_preserves_eot():
 
     assert x.shape == (32,)
     assert y.shape == (32,)
-    assert y[-1].item() == tok.special_tokens[EOT_TOKEN]
+    assert y[-1].item() == tok.special_tokens[EOS_TOKEN]
     assert (y != -100).any()
 
 
