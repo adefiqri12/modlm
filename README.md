@@ -2,20 +2,18 @@
 
 **A clean, modular, from-scratch PyTorch framework for building Language Models (LLMs) and Protein Language Models (pLMs).**
 
-`modlm` stands for "modular language models" — the name reflects its design: reusable pieces that compose into language models.
+`modlm` stands for modular language models — built from small, reusable pieces you can combine into the model you need.
 
-`modlm` separates reusable Transformer building blocks (`blocks/`) from full model architectures (`architectures/`), tokenizers & loaders (`data/`), and training/evaluation utilities (`training/`). Every layer is readable, hackable, and ready to mix and match—whether you are training a causal GPT-2 on text, pretraining a bidirectional masked language model on protein sequences, or prototyping your own Transformer variants.
+The framework keeps model components, complete architectures, data tools, and training utilities separate. Each part is easy to read, change, and replace — whether you are training on text, working with protein sequences, or experimenting with a new Transformer design.
 
 ---
 
 ## Features
 
-- **Modular Building Blocks:** `MultiheadAttention` (with `F.scaled_dot_product_attention` + KV caching), `MLP`, `RMSNorm`, `RawLayerNorm`, `RotaryEmbedding` (RoPE), `LearnedPositionalEmbedding`, and `TransformerBlock`.
-- **Dual-Mode `GPT2` Architecture:** Supports both **causal** autoregressive LM (`causal=True`) and **bidirectional** Masked LM (`causal=False`), with either `"learned"` or `"rope"` positional embeddings and weight tying.
-- **Built-in Tokenizers & Loaders:**
-  - `ByteBPE` (pure-Python byte-level BPE with GPT-2/GPT-4 regex patterns).
-  - `ProteinTokenizer` + `FastProteinMLMLoader` (CSR `uint8` packing, length-bucketed batching, and 80/10/10 BERT/ESM masking).
-- **From-Scratch Training Stack:** `RawAdamW`, cosine warmup `get_lr`, KV-cached `stream_generate`, Bits-Per-Byte (`compute_bpb`), and strict reproducibility (`set_seed_strict`).
+- **Composable building blocks.** Attention, normalization, embeddings, feed-forward layers, and Transformer blocks are implemented as standalone pieces you can reuse or swap out.
+- **Flexible GPT-2 architecture.** One model supports both causal language modeling for text generation and bidirectional masked language modeling for protein sequences, with configurable positional encoding and weight tying.
+- **Ready-to-use data tools.** Includes tokenizers and loaders for text and protein workflows, covering byte-level BPE, protein sequence tokenization, batching, and masked-language-model data preparation.
+- **Minimal training utilities.** Comes with a lightweight training stack for optimization, learning-rate scheduling, generation, evaluation, and reproducible experiments.
 
 ---
 
@@ -45,7 +43,7 @@ pip install -e ".[dev]"
 
 ## Quickstart
 
-### 1. Causal Text Language Model (`GPT2`)
+The example below walks through a complete text-model loop in a few lines: train a small byte-level tokenizer on a sample corpus, build a compact causal model, run one forward pass to check the loss, then generate a short continuation from a prompt. Everything runs on CPU in seconds, so you can confirm the setup works before scaling up to real data.
 
 ```python
 import torch
@@ -53,51 +51,20 @@ from modlm.architectures import GPT2
 from modlm.data import ByteBPE
 from modlm.training import generate
 
-corpus = "To be, or not to be, that is the question.\n" * 10
+# Train a small text tokenizer and build a causal model
 tokenizer = ByteBPE()
-tokenizer.train(corpus, vocab_size=280, special_tokens=["<|endoftext|>"])
+tokenizer.train("To be, or not to be, that is the question.\n" * 10, vocab_size=280)
+model = GPT2(vocab_size=tokenizer.vocab_size, block_size=32, n_layer=2, n_head=2, n_embd=32)
 
-model = GPT2(
-    vocab_size=tokenizer.vocab_size,
-    block_size=32,
-    n_layer=2,
-    n_head=2,
-    n_embd=32,
-    dropout=0.0,
-    causal=True,
-    pos_emb="learned",  # or "rope"
-)
-
-ids = torch.tensor([tokenizer.encode("To be, or not to be")], dtype=torch.long)
+# Train on a tiny example
+ids = torch.tensor([tokenizer.encode("To be, or not to be")])
 logits, loss = model(ids[:, :-1], targets=ids[:, 1:])
-print("Logits:", logits.shape, "| Loss:", round(loss.item(), 4))
 
+# Generate text
 print(generate(model, tokenizer, prompt="To be", max_new_tokens=8, device="cpu"))
 ```
 
-### 2. Bidirectional Protein Masked Language Model
-
-```python
-import torch
-from modlm.architectures import GPT2
-from modlm.data import ProteinTokenizer
-
-tokenizer = ProteinTokenizer()  # 26 IUPAC residues + 5 special tokens
-model = GPT2(
-    vocab_size=32,      # padded to 32 for Tensor Core alignment
-    block_size=128,
-    n_layer=2,
-    n_head=4,
-    n_embd=64,
-    dropout=0.0,
-    causal=False,       # bidirectional attention for MLM
-    pos_emb="rope",
-)
-
-ids = torch.tensor([tokenizer.encode("MVLSPADKTN", add_bos=True, add_eos=True)])
-logits, _ = model(ids)
-print("Protein logits:", logits.shape)  # (1, 12, 32)
-```
+For a protein masked language model example and full training workflows, see the [notebooks](notebooks/) and [docs](docs/README.md).
 
 ---
 
