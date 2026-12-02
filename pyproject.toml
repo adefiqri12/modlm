@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "modlm"
+version = "0.1.0"
+description = "Modular LLM and Protein Language Model blocks, architectures, data loaders, and training utilities"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "adefiqri12", email = "ade.fiqri1@gmail.com"}]
+keywords = ["llm", "transformer", "pytorch", "protein-language-model", "gpt2", "deep-learning"]
+requires-python = ">=3.10"
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch",
+    "numpy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
