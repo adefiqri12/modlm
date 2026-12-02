@@ -2,7 +2,6 @@ import math
 import re
 
 import torch
-from torch.utils.tensorboard import SummaryWriter
 
 from modlm.data.text import get_batch
 
@@ -189,6 +188,8 @@ def benchmark_run(
     }
 
     # Log to TensorBoard HParams tab for side-by-side comparison across runs
+    from torch.utils.tensorboard import SummaryWriter
+
     writer = SummaryWriter(log_dir=f"runs/{run_name}")
     writer.add_hparams(hparams, metrics)
     writer.close()
