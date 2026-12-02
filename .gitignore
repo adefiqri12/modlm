@@ -21,6 +21,13 @@ htmlcov/
 # Notebooks
 .ipynb_checkpoints/
 
+# Training artifacts & datasets
+runs/
+checkpoints/
+temp/
+tmp/
+datasets/
+
 # OS
 .DS_Store
 Thumbs.db
