@@ -153,6 +153,55 @@ def score_generated_texts(samples, reference_text):
     }
 
 
+@torch.no_grad()
+def estimate_loss_chat(model, loaders, eval_iters=25):
+    model.eval()
+    out = {}
+    for split in ["train", "val"]:
+        loader = loaders[split]
+        batches = (
+            [loader.get_batch() for _ in range(eval_iters)]
+            if split == "train"
+            else list(loader.iter_batches(max_batches=eval_iters))
+        )
+        losses = []
+        correct = 0
+        total = 0
+        for xb, yb in batches:
+            logits, loss = model(xb, yb)
+            losses.append(loss.item())
+            valid = yb != -100
+            if valid.any():
+                preds = logits.argmax(dim=-1)
+                correct += (preds[valid] == yb[valid]).sum().item()
+                total += valid.sum().item()
+
+        out[split] = sum(losses) / max(len(losses), 1)
+        out[f"{split}_acc"] = correct / max(total, 1)
+    model.train()
+    return out
+
+
+def score_chat_responses(results):
+    """Scores chat replies on EOT stopping, non-emptiness, and bigram diversity."""
+    n = max(len(results), 1)
+    eot_hits = sum(1 for r in results if r.get("stopped_on_eot", False))
+    non_empty = sum(1 for r in results if (r.get("reply") or "").strip())
+
+    all_words = []
+    for r in results:
+        all_words.extend(re.findall(r"[a-zA-Z0-9']+", (r.get("reply") or "").lower()))
+
+    bigrams = list(zip(all_words, all_words[1:]))
+    distinct_2 = (len(set(bigrams)) / max(len(bigrams), 1)) * 100.0
+    return {
+        "eot_rate": (eot_hits / n) * 100.0,
+        "non_empty_rate": (non_empty / n) * 100.0,
+        "distinct_2": distinct_2,
+        "avg_reply_words": len(all_words) / n,
+    }
+
+
 def benchmark_run(
     model,
     tokenizer,
