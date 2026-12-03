@@ -178,7 +178,7 @@ For full conventions (KV-cache support, `_is_compiling()` guards, custom `BaseAt
 End-to-end training & evaluation walkthroughs:
 
 - **[GPT-2 Text Causal LM](notebooks/gpt2-text.ipynb)** — ByteBPE tokenizer training, Tiny Shakespeare causal pretraining, TensorBoard logging, KV-cached streaming generation, and Bits-Per-Byte benchmarking.
-- **[GPT-2 Chat Assistant](notebooks/gpt2-chat.ipynb)** — Single-phase SFT on `databricks-dolly-15k` with `<|turn>` / `<turn|>` chat tokens, `ChatSFTLoader` loss masking, KV-cached `generate_chat_reply`, and chat response evaluation.
+- **[GPT-2 Chat Assistant](notebooks/gpt2-chat.ipynb)** — Single-phase SFT on `databricks-dolly-15k` with ChatML `<|im_start|>` / `<|im_end|>` chat tokens, `ChatSFTLoader` loss masking, KV-cached `generate_chat_reply`, and chat response evaluation.
 - **[GPT-2 Protein MLM](notebooks/gpt2-protein.ipynb)** — UniProt Swiss-Prot homology-grouped splitting, `FastProteinMLMLoader`, mixed-precision (`bf16`/`fp16`) training with gradient accumulation, and masked residue reconstruction.
 
 ---

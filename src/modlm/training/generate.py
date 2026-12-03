@@ -1,6 +1,11 @@
 import torch
 
-from modlm.data.chat import END_OF_TURN_TOKEN, EOS_TOKEN, format_chat_prompt
+from modlm.data.chat import (
+    CHATML_END_TOKEN,
+    END_OF_TURN_TOKEN,
+    EOS_TOKEN,
+    format_chat_prompt,
+)
 
 
 @torch.no_grad()
@@ -107,17 +112,22 @@ def generate_chat_reply(
     device=None,
     stream=False,
     return_meta=False,
+    think=False,
+    template="chatml",
 ):
     if device is None:
         device = next(model.parameters()).device
     was_training = model.training
     model.eval()
 
-    prompt = format_chat_prompt(messages, add_generation_prompt=True)
+    prompt = format_chat_prompt(
+        messages, add_generation_prompt=True, think=think, template=template
+    )
     prompt_ids = tokenizer.encode(prompt)
     stop_ids = {
         tid
         for tid in (
+            tokenizer.special_tokens.get(CHATML_END_TOKEN),
             tokenizer.special_tokens.get(END_OF_TURN_TOKEN),
             tokenizer.special_tokens.get(EOS_TOKEN),
         )

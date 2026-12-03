@@ -17,7 +17,11 @@ from modlm.data import (
     END_OF_TURN_TOKEN,
     EOS_TOKEN,
     CHAT_SPECIAL_TOKENS,
-    format_dolly_messages,
+    CHATML_SPECIAL_TOKENS,
+    CHATML_START_TOKEN,
+    CHATML_END_TOKEN,
+    THINK_TOKEN,
+    format_chat_messages,
     format_chat_prompt,
     encode_chat_example,
     ChatSFTLoader,
@@ -109,45 +113,52 @@ x, y, attention_mask = loader.get_batch()
 
 ## Chat SFT Data & Formatting (`modlm.data.chat`)
 
-Utilities for Gemma-4 style multi-turn chat formatting, assistant-only loss masking, and `databricks-dolly-15k` supervised fine-tuning.
+Utilities for ChatML multi-turn chat formatting (Gemma-4 style turn template available opt-in), assistant-only loss masking, and `databricks-dolly-15k` supervised fine-tuning.
 
 ### Special Tokens & Role Normalization
 
-- **`CHAT_SPECIAL_TOKENS`:** `(PAD_TOKEN, START_OF_TURN_TOKEN, END_OF_TURN_TOKEN, EOS_TOKEN)`
+- **`CHAT_SPECIAL_TOKENS`:** `(PAD_TOKEN, CHATML_START_TOKEN, CHATML_END_TOKEN, THINK_TOKEN, EOS_TOKEN, START_OF_TURN_TOKEN, END_OF_TURN_TOKEN)`
   - `PAD_TOKEN = "<|pad|>"`
-  - `START_OF_TURN_TOKEN = "<|turn>"`
-  - `END_OF_TURN_TOKEN = "<turn|>"`
+  - `CHATML_START_TOKEN = "<|im_start|>"`
+  - `CHATML_END_TOKEN = "<|im_end|>"`
+  - `THINK_TOKEN = "<|think|>"`
   - `EOS_TOKEN = "<|eos|>"`
-- **Role normalization:** `"system"` → `"system"`, `"user"` → `"user"`, `"assistant"` / `"model"` → `"model"`. Any other role raises `ValueError`.
+  - `START_OF_TURN_TOKEN = "<|turn>"` / `END_OF_TURN_TOKEN = "<turn|>"` (legacy turn template)
+- **`CHATML_SPECIAL_TOKENS`:** `(CHATML_START_TOKEN, CHATML_END_TOKEN, THINK_TOKEN)` — the ChatML subset.
+- **Role normalization:** `"system"` → `"system"`, `"user"` / `"human"` → `"user"`, `"assistant"` / `"model"` / `"gpt"` → `"model"`. Any other role raises `ValueError`.
 
-### `format_chat_prompt(messages, add_generation_prompt=True)`
+### `format_chat_prompt(messages, add_generation_prompt=True, think=False, template="chatml")`
 
-Formats a list of `{"role": ..., "content": ...}` dicts (or a single string, treated as a `"user"` message) into turn-delimited text:
+Formats a list of `{"role": ..., "content": ...}` dicts (or a single string, treated as a `"user"` message) into ChatML text (default):
 
 ```text
-<|turn>user
-Hello!<turn|>
-<|turn>model
+<|im_start|>user
+Hello!<|im_end|>
+<|im_start|>assistant
 ```
 
-When `add_generation_prompt=True`, appends `<|turn>model\n` so the model immediately generates the assistant's reply.
+- `template="chatml"` (default) renders the assistant role as `assistant`; `template="turn"` keeps the legacy `<|turn>` / `<turn|>` format with role `model`.
+- `add_generation_prompt=True` appends the assistant header so the model immediately generates a reply.
+- `think=True` appends `<|think|>` to the assistant header (`<|im_start|>assistant\n<|think|>`), opening a reasoning block. Requires `THINK_TOKEN` in the tokenizer when encoding.
 
-### `encode_chat_example(messages, tokenizer, block_size=256)`
+### `encode_chat_example(messages, tokenizer, block_size=256, think=False, template="chatml")`
 
 Encodes a conversation into `(x, y)` token tensors of length `<= block_size` for next-token SFT:
 
-- Requires `START_OF_TURN_TOKEN` and `END_OF_TURN_TOKEN` in `tokenizer.special_tokens`.
-- Masks `"system"`, `"user"`, and `<|turn>model\n` header tokens with `-100` so cross-entropy loss is computed only on model reply tokens and the trailing `<turn|>` token.
-- When a conversation exceeds `block_size + 1` tokens, truncates while preserving at least `min(16, (block_size + 1) // 2)` reply tokens and ending on `<turn|>`.
+- Requires the template's start/end tokens in `tokenizer.special_tokens` (`<|im_start|>` / `<|im_end|>` for ChatML); `think=True` also requires `THINK_TOKEN`.
+- Masks `"system"`, `"user"`, and the assistant header (including `<|think|>` when enabled) with `-100` so cross-entropy loss is computed only on model reply tokens and the trailing end-of-turn token.
+- When a conversation exceeds `block_size + 1` tokens, truncates while preserving at least `min(16, (block_size + 1) // 2)` reply tokens and ending on the template's end token.
 
-### `format_dolly_messages(row)` & `load_dolly_15k(data_dir="datasets", val_ratio=0.05, seed=42)`
+### `format_chat_messages(row, user_template="{instruction}\n\nContext:\n{context}")` & `load_dolly_15k(data_dir="datasets", val_ratio=0.05, seed=42)`
 
-- `format_dolly_messages(row)` converts a `databricks-dolly-15k` JSON row (`instruction`, optional `context`, `response`) into a two-turn `user` / `assistant` message list.
+- `format_chat_messages(row)` converts a flat instruction/QA row into a `user` / `assistant` message list. Field aliases are accepted: instruction from `instruction` / `prompt` / `question` / `input`, response from `response` / `answer` / `output` / `completion`, optional context from `context` / `passage` / `document`. When a context field is present, `user_template` renders the user turn (default appends `Context:\n{context}` to the instruction).
+- Rows that already carry a segmented conversation (`messages` / `conversations` / `conversation`, OpenAI or ShareGPT shape with `role`/`content` or `from`/`value`) pass through unchanged apart from role normalization (`human` -> `user`, `gpt` -> `model`).
+- Raises `ValueError` when a row has neither a usable instruction/response pair nor a non-empty message list.
 - `load_dolly_15k(...)` downloads `databricks-dolly-15k.jsonl` into `data_dir` if not already present, filters valid rows, shuffles deterministically with `seed`, and returns `(train_examples, val_examples)`.
 
-### `ChatSFTLoader(examples, tokenizer, block_size=256, batch_size=32, device="cpu")`
+### `ChatSFTLoader(examples, tokenizer, block_size=256, batch_size=32, device="cpu", think=False, template="chatml")`
 
-Pre-encodes conversations via `encode_chat_example` (requires `PAD_TOKEN` in `tokenizer.special_tokens`) and yields dynamically padded `(xb, yb)` batches on `device` (padding inputs with `<|pad|>` and targets with `-100` up to `min(max_len, block_size)`):
+Pre-encodes conversations via `encode_chat_example` with the same `think` / `template` options (requires `PAD_TOKEN` in `tokenizer.special_tokens`) and yields dynamically padded `(xb, yb)` batches on `device` (padding inputs with `<|pad|>` and targets with `-100` up to `min(max_len, block_size)`):
 
 - `get_batch()` — Samples a random batch of size `batch_size` for training.
 - `iter_batches(max_batches=None)` — Iterates sequentially over `samples` for deterministic validation evaluation.

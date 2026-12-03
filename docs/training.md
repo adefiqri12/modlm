@@ -56,10 +56,11 @@ Streaming autoregressive generation using **KV caching** (`use_cache=True`):
 - Stops early if `eos_token_id` is sampled.
 - Tracks decoded UTF-8 length and avoids printing partial multi-byte replacement characters (`\ufffd`).
 
-### `generate_chat_reply(model, tokenizer, messages, max_new_tokens=150, temperature=0.7, top_k=40, device=None, stream=False, return_meta=False)`
+### `generate_chat_reply(model, tokenizer, messages, max_new_tokens=150, temperature=0.7, top_k=40, device=None, stream=False, return_meta=False, think=False, template="chatml")`
 
-KV-cached autoregressive chat generation using `format_chat_prompt(messages, add_generation_prompt=True)`:
-- Stops when the sampled token matches either `<turn|>` (`END_OF_TURN_TOKEN`) or `<|eos|>` (`EOS_TOKEN`) if present in `tokenizer.special_tokens`.
+KV-cached autoregressive chat generation using `format_chat_prompt(messages, add_generation_prompt=True, think=think, template=template)`:
+- Stops when the sampled token matches `<|im_end|>` (`CHATML_END_TOKEN`), `<turn|>` (`END_OF_TURN_TOKEN`), or `<|eos|>` (`EOS_TOKEN`) if present in `tokenizer.special_tokens`.
+- `think=True` opens the reply with `<|think|>`; `template="turn"` switches to the legacy turn format.
 - Slides and resets `past_kvs` when context length reaches `model.block_size`.
 - When `stream=True`, prints decoded reply tokens incrementally while skipping incomplete UTF-8 sequences (`\ufffd`).
 - Returns the stripped reply string by default, or `{"reply": str, "stopped_on_eos": bool, "num_tokens": int}` when `return_meta=True`.

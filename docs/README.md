@@ -46,6 +46,6 @@ Data flows bottom to top: `Tokenized Text (B, T)` → embeddings → `n_layer` T
 ## Notebooks
 
 - [GPT-2 Causal Text LM (`notebooks/gpt2-text.ipynb`)](../notebooks/gpt2-text.ipynb) — End-to-end ByteBPE + causal GPT-2 training on Tiny Shakespeare with streaming KV-cache generation and BPB benchmarking.
-- [GPT-2 Chat Assistant (`notebooks/gpt2-chat.ipynb`)](../notebooks/gpt2-chat.ipynb) — Single-phase chat SFT on `databricks-dolly-15k` using `<|turn>` / `<turn|>` turn tokens, `ChatSFTLoader`, KV-cached `generate_chat_reply`, and chat evaluation metrics.
+- [GPT-2 Chat Assistant (`notebooks/gpt2-chat.ipynb`)](../notebooks/gpt2-chat.ipynb) — Single-phase chat SFT on `databricks-dolly-15k` using ChatML `<|im_start|>` / `<|im_end|>` tokens, `ChatSFTLoader`, KV-cached `generate_chat_reply`, and chat evaluation metrics.
 - [GPT-2 Protein MLM (`notebooks/gpt2-protein.ipynb`)](../notebooks/gpt2-protein.ipynb) — End-to-end bidirectional MLM pretraining on UniProt Swiss-Prot with homology-grouped splits, length-bucketed loading, AMP (`bf16`/`fp16`), and masked residue reconstruction.
 
