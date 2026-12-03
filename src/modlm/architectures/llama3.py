@@ -22,7 +22,7 @@ class Llama3(nn.Module):
         causal=True,
         norm_eps=1e-5,
         rope_theta=500000.0,
-        mlp_hidden_mult=3.5,
+        mlp_hidden_mult=(8 / 3) * 1.3,
         mlp_multiple_of=1024,
         tie_word_embeddings=False,
     ):
