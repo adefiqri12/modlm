@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from modlm.blocks.embedding import _is_compiling, apply_rope
+from modlm.blocks.embedding import apply_rope
 
 
 class BaseAttention(nn.Module, ABC):
@@ -32,7 +32,7 @@ class BaseAttention(nn.Module, ABC):
         return (k_pos <= q_pos).view(1, 1, T, total_len)
 
     def _validate_inputs(self, x, past_kv=None, use_cache=False):
-        if not _is_compiling():
+        if not torch.compiler.is_compiling():
             if not self.causal:
                 assert past_kv is None and not use_cache, "KV cache is only valid when causal=True"
             assert x.size(1) > 0, "Input sequence length must be > 0"
@@ -46,7 +46,7 @@ class BaseAttention(nn.Module, ABC):
             v = torch.cat([past_v, v], dim=2)
 
         total_len = k.size(2)
-        if not _is_compiling():
+        if not torch.compiler.is_compiling():
             assert total_len <= self.block_size, (
                 f"Sequence length {total_len} exceeds block_size {self.block_size}"
             )
@@ -60,7 +60,7 @@ class BaseAttention(nn.Module, ABC):
         use_is_causal = False
 
         if attention_mask is not None:
-            if not _is_compiling():
+            if not torch.compiler.is_compiling():
                 assert attention_mask.ndim == 2 and attention_mask.shape == (B, total_len), (
                     f"Expected attention_mask of shape {(B, total_len)}, got {tuple(attention_mask.shape)}"
                 )
@@ -288,7 +288,7 @@ class GptOssGroupedQueryAttention(BaseAttention):
                 mask = self._causal_mask(T, past_len, total_len, device)
 
         if attention_mask is not None:
-            if not _is_compiling():
+            if not torch.compiler.is_compiling():
                 assert attention_mask.ndim == 2 and attention_mask.shape == (B, total_len), (
                     f"Expected attention_mask of shape {(B, total_len)}, got {tuple(attention_mask.shape)}"
                 )

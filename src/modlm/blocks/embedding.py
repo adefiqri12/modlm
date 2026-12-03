@@ -2,14 +2,6 @@ import torch
 import torch.nn as nn
 
 
-def _is_compiling():
-    if hasattr(torch, "compiler") and hasattr(torch.compiler, "is_compiling"):
-        return torch.compiler.is_compiling()
-    if hasattr(torch, "_dynamo") and hasattr(torch._dynamo, "is_compiling"):
-        return torch._dynamo.is_compiling()
-    return False
-
-
 def apply_rope(x, cos, sin):
     orig_dtype = x.dtype
     x = x.float()
@@ -45,14 +37,14 @@ class RotaryEmbedding(nn.Module):
         return self
 
     def forward(self, seq_len, position_ids=None, past_len=0):
-        if not _is_compiling():
+        if not torch.compiler.is_compiling():
             assert seq_len > 0, "Input sequence length must be > 0"
             assert past_len + seq_len <= self.block_size, (
                 f"Sequence length {past_len + seq_len} exceeds block_size {self.block_size}"
             )
 
         if position_ids is not None:
-            if not _is_compiling():
+            if not torch.compiler.is_compiling():
                 assert position_ids.numel() > 0, "position_ids must not be empty"
                 assert position_ids.min() >= 0 and position_ids.max() < self.block_size, (
                     f"position_ids must be in [0, {self.block_size - 1}], "
@@ -75,7 +67,7 @@ class LearnedPositionalEmbedding(nn.Embedding):
         super().__init__(block_size, n_embd)
 
     def forward(self, seq_len, position_ids=None, past_len=0):
-        if not _is_compiling():
+        if not torch.compiler.is_compiling():
             assert seq_len > 0, "Input sequence length must be > 0"
             assert past_len + seq_len <= self.num_embeddings, (
                 f"Sequence length {past_len + seq_len} exceeds block_size {self.num_embeddings}"

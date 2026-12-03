@@ -8,6 +8,12 @@ from modlm.data.chat import (
 )
 
 
+def _cache_len(past_kvs) -> int:
+    if hasattr(past_kvs, "seq_len"):
+        return past_kvs.seq_len
+    return past_kvs[0][0].size(2)
+
+
 @torch.no_grad()
 def generate(
     model,
@@ -71,7 +77,7 @@ def stream_generate(
 
     for _ in range(max_new_tokens):
         # 1. Crop context and reset cache if total length hits block_size
-        if past_kvs is not None and past_kvs[0][0].size(2) >= model.block_size:
+        if past_kvs is not None and _cache_len(past_kvs) >= model.block_size:
             idx_cond = idx[:, -model.block_size:]
             past_kvs = None
         else:
@@ -141,7 +147,7 @@ def generate_chat_reply(
     printed_len = 0
 
     for _ in range(max_new_tokens):
-        if past_kvs is not None and past_kvs[0][0].size(2) >= model.block_size:
+        if past_kvs is not None and _cache_len(past_kvs) >= model.block_size:
             idx_cond = idx[:, -model.block_size:]
             past_kvs = None
         else:
