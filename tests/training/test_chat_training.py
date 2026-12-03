@@ -65,12 +65,22 @@ def test_estimate_loss_chat_and_score_chat_responses():
         [
             {"reply": "Paris is the capital.", "stopped_on_eos": True},
             {"reply": "", "stopped_on_eos": False},
-        ]
+        ],
+        references=["Paris", "Hello"],
+        reference_text="Paris is the capital of France.",
     )
     assert scores["eos_rate"] == 50.0
     assert scores["non_empty_rate"] == 50.0
-    assert 0.0 <= scores["distinct_2"] <= 100.0
+    assert scores["repetition_rate"] == 0.0
     assert scores["avg_reply_words"] == 2.0
+    assert scores["real_word_rate"] == 100.0
+    assert scores["keyword_acc"] == 50.0
+    assert 0.0 < scores["token_f1"] < 100.0
+
+    loop_scores = score_chat_responses(
+        [{"reply": "the capital of the capital of the capital of", "stopped_on_eos": False}]
+    )
+    assert loop_scores["repetition_rate"] > 50.0
 
 
 def test_generate_chat_reply_stops_on_eos():

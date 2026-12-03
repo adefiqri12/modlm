@@ -182,24 +182,75 @@ def estimate_loss_chat(model, loaders, eval_iters=25):
     return out
 
 
-def score_chat_responses(results):
-    """Scores chat replies on EOS stopping, non-emptiness, and bigram diversity."""
+def _reply_repetition_rate(words, n=3):
+    if len(words) < n:
+        return 0.0
+    ngrams = [tuple(words[i : i + n]) for i in range(len(words) - n + 1)]
+    return (1.0 - len(set(ngrams)) / len(ngrams)) * 100.0
+
+
+def _token_f1(pred_words, ref_words):
+    if not pred_words or not ref_words:
+        return 0.0
+    pred_counts = {}
+    for w in pred_words:
+        pred_counts[w] = pred_counts.get(w, 0) + 1
+    ref_counts = {}
+    for w in ref_words:
+        ref_counts[w] = ref_counts.get(w, 0) + 1
+    common = sum(min(c, ref_counts.get(w, 0)) for w, c in pred_counts.items())
+    if common == 0:
+        return 0.0
+    precision = common / len(pred_words)
+    recall = common / len(ref_words)
+    return (2 * precision * recall / (precision + recall)) * 100.0
+
+
+def score_chat_responses(results, references=None, reference_text=None):
+    """Scores chat replies on EOS stopping, non-emptiness, repetition, and optional QA/vocab checks."""
     n = max(len(results), 1)
     eos_hits = sum(1 for r in results if r.get("stopped_on_eos", False))
     non_empty = sum(1 for r in results if (r.get("reply") or "").strip())
 
-    all_words = []
+    reply_words_list = []
+    rep_rates = []
     for r in results:
-        all_words.extend(re.findall(r"[a-zA-Z0-9']+", (r.get("reply") or "").lower()))
+        words = re.findall(r"[a-zA-Z0-9']+", (r.get("reply") or "").lower())
+        reply_words_list.append(words)
+        rep_rates.append(_reply_repetition_rate(words, n=3))
 
-    bigrams = list(zip(all_words, all_words[1:]))
-    distinct_2 = (len(set(bigrams)) / max(len(bigrams), 1)) * 100.0
-    return {
+    metrics = {
         "eos_rate": (eos_hits / n) * 100.0,
         "non_empty_rate": (non_empty / n) * 100.0,
-        "distinct_2": distinct_2,
-        "avg_reply_words": len(all_words) / n,
+        "repetition_rate": sum(rep_rates) / n,
+        "avg_reply_words": sum(len(w) for w in reply_words_list) / n,
     }
+
+    if reference_text is not None:
+        valid_words = set(re.findall(r"[a-zA-Z0-9']+", reference_text.lower()))
+        all_words = [w for words in reply_words_list for w in words]
+        real_words = sum(1 for w in all_words if w in valid_words)
+        metrics["real_word_rate"] = (real_words / max(len(all_words), 1)) * 100.0
+
+    if references is not None:
+        if len(references) != len(results):
+            raise ValueError(f"references length ({len(references)}) must match results ({len(results)})")
+        keyword_hits = 0
+        f1_scores = []
+        for r, pred_words, ref in zip(results, reply_words_list, references):
+            reply_lower = (r.get("reply") or "").lower()
+            aliases = [ref] if isinstance(ref, str) else list(ref)
+            if any(re.search(rf"\b{re.escape(a.lower())}\b", reply_lower) for a in aliases if a):
+                keyword_hits += 1
+            best_f1 = max(
+                (_token_f1(pred_words, re.findall(r"[a-zA-Z0-9']+", a.lower())) for a in aliases if a),
+                default=0.0,
+            )
+            f1_scores.append(best_f1)
+        metrics["keyword_acc"] = (keyword_hits / n) * 100.0
+        metrics["token_f1"] = sum(f1_scores) / n
+
+    return metrics
 
 
 def benchmark_run(
