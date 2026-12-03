@@ -11,10 +11,14 @@ def _is_compiling():
 
 
 def apply_rope(x, cos, sin):
-    # x: (B, n_heads, T, head_dim)
+    orig_dtype = x.dtype
+    x = x.float()
+    cos = cos.float()
+    sin = sin.float()
     half = x.shape[-1] // 2
     x1, x2 = x[..., :half], x[..., half:]
-    return torch.cat([x1 * cos - x2 * sin, x2 * cos + x1 * sin], dim=-1)
+    out = torch.cat([x1 * cos - x2 * sin, x2 * cos + x1 * sin], dim=-1)
+    return out.to(orig_dtype)
 
 
 class RotaryEmbedding(nn.Module):
@@ -31,6 +35,15 @@ class RotaryEmbedding(nn.Module):
         self.register_buffer("cos_cached", freqs.cos(), persistent=False)
         self.register_buffer("sin_cached", freqs.sin(), persistent=False)
 
+    def _apply(self, fn, recurse=True):
+        super()._apply(fn, recurse=recurse)
+        # Keep cached trig tables in float32 after .to(bfloat16/float16) so rotation
+        # stays precise; apply_rope casts q/k to float32 and back anyway.
+        if self.cos_cached.dtype in (torch.float16, torch.bfloat16):
+            self.cos_cached = self.cos_cached.float()
+            self.sin_cached = self.sin_cached.float()
+        return self
+
     def forward(self, seq_len, position_ids=None, past_len=0):
         if not _is_compiling():
             assert seq_len > 0, "Input sequence length must be > 0"
@@ -39,6 +52,12 @@ class RotaryEmbedding(nn.Module):
             )
 
         if position_ids is not None:
+            if not _is_compiling():
+                assert position_ids.numel() > 0, "position_ids must not be empty"
+                assert position_ids.min() >= 0 and position_ids.max() < self.block_size, (
+                    f"position_ids must be in [0, {self.block_size - 1}], "
+                    f"got [{position_ids.min().item()}, {position_ids.max().item()}]"
+                )
             # position_ids: (B, T) -> cos/sin: (B, 1, T, head_dim // 2)
             cos = self.cos_cached[position_ids].unsqueeze(1)
             sin = self.sin_cached[position_ids].unsqueeze(1)

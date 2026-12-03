@@ -1,4 +1,4 @@
-from modlm.architectures import GPT2
+from modlm.architectures import GPT2, Llama3
 from modlm.blocks import (
     MLP,
     BaseMLP,
@@ -14,6 +14,7 @@ from modlm.training import RawAdamW, get_lr, set_seed_strict
 
 __all__ = [
     "GPT2",
+    "Llama3",
     "RMSNorm",
     "RawLayerNorm",
     "MultiheadAttention",

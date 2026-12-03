@@ -6,11 +6,14 @@ from modlm.blocks import (
     BaseAttention,
     BaseMLP,
     BaseTransformer,
+    LlamaBlock,
+    LlamaGQAttention,
     MultiheadAttention,
     RawLayerNorm,
     RMSNorm,
     SwiGLUMLP,
     TransformerBlock,
+    RotaryEmbedding,
     apply_rope,
 )
 
@@ -216,7 +219,7 @@ def test_custom_attention_and_transformer_subclass():
                 k, v, past_kv=past_kv, use_cache=use_cache
             )
             attn_mask, valid_queries, use_is_causal = self._prepare_attn_mask(
-                attention_mask, B, T, past_len, total_len
+                attention_mask, B, T, past_len, total_len, x.device
             )
             y = self._attend(
                 q, k, v, attn_mask=attn_mask, valid_queries=valid_queries, use_is_causal=use_is_causal
@@ -242,4 +245,71 @@ def test_custom_attention_and_transformer_subclass():
     assert out.dtype == x.dtype
     assert torch.isfinite(out).all()
     assert kv is not None and kv[0].shape == (2, 2, 6, 16)
+
+
+def test_llama_block_shape_gqa_cache_and_causality():
+    torch.manual_seed(0)
+    B, T, C = 2, 8, 32
+    n_head, n_kv_head = 4, 2
+    head_dim = C // n_head
+    x = torch.randn(B, T, C)
+    angles = torch.randn(1, 1, T, head_dim // 2)
+    rope = (torch.cos(angles), torch.sin(angles))
+
+    block = LlamaBlock(
+        n_embd=C,
+        n_head=n_head,
+        n_kv_head=n_kv_head,
+        block_size=16,
+        dropout=0.0,
+        causal=True,
+    )
+    assert isinstance(block, BaseTransformer)
+    assert isinstance(block.attn, LlamaGQAttention)
+
+    out, kv = block(x, use_cache=True, rotary_pos_emb=rope)
+    assert out.shape == (B, T, C)
+    assert out.dtype == x.dtype
+    assert torch.isfinite(out).all()
+    assert kv is not None
+    assert kv[0].shape == (B, n_kv_head, T, head_dim)
+    assert kv[1].shape == (B, n_kv_head, T, head_dim)
+
+    x_future_changed = x.clone()
+    x_future_changed[:, 5, :] += torch.randn(B, C) * 5.0
+    out_future, _ = block(x_future_changed, rotary_pos_emb=rope)
+    assert torch.allclose(out[:, :5, :], out_future[:, :5, :], atol=1e-6)
+    assert not torch.allclose(out[:, 5:, :], out_future[:, 5:, :], atol=1e-6)
+
+
+def test_rotary_embedding_keeps_fp32_buffers_under_half_cast():
+    torch.manual_seed(0)
+    rope = RotaryEmbedding(head_dim=16, block_size=32)
+    assert rope.cos_cached.dtype == torch.float32
+    assert rope.sin_cached.dtype == torch.float32
+
+    rope_bf16 = rope.to(torch.bfloat16)
+    assert rope_bf16.cos_cached.dtype == torch.float32
+    assert rope_bf16.sin_cached.dtype == torch.float32
+
+    rope_fp16 = rope.to(torch.float16)
+    assert rope_fp16.cos_cached.dtype == torch.float32
+    assert rope_fp16.sin_cached.dtype == torch.float32
+
+
+def test_rotary_embedding_rejects_out_of_bounds_position_ids():
+    torch.manual_seed(0)
+    rope = RotaryEmbedding(head_dim=16, block_size=32)
+
+    with pytest.raises(AssertionError, match="position_ids must be in"):
+        rope(2, position_ids=torch.tensor([[0, 32]]))
+
+    with pytest.raises(AssertionError, match="position_ids must be in"):
+        rope(2, position_ids=torch.tensor([[-1, 1]]))
+
+
+def test_causal_attention_has_no_static_bias_buffer():
+    torch.manual_seed(0)
+    attn = MultiheadAttention(n_embd=32, n_head=2, block_size=8192, dropout=0.0, causal=True)
+    assert "bias" not in attn._buffers
 

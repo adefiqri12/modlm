@@ -28,18 +28,18 @@ Abstract base class (`nn.Module, ABC`) that provides shared validation, KV-cache
 **Constructor Arguments:**
 - `n_embd` (`int`): Model embedding dimension. Must be divisible by `n_head`.
 - `n_head` (`int`): Number of attention heads (`head_dim = n_embd // n_head`).
-- `block_size` (`int`): Maximum sequence length supported by the causal mask buffer.
+- `block_size` (`int`): Maximum sequence length the model accepts. No static mask buffer is allocated.
 - `dropout` (`float`, default `0.1`): Dropout probability applied to attention weights (during training) and residual projection.
-- `causal` (`bool`, default `True`): When `True`, registers a non-persistent lower-triangular boolean buffer `bias` of shape `(1, 1, block_size, block_size)`.
+- `causal` (`bool`, default `True`): When `True`, applies a causal mask. No static mask buffer is allocated; causal masks are built dynamically only when needed.
 
 **Helper Methods for Subclasses:**
 - `_validate_inputs(x, past_kv=None, use_cache=False)` — Verifies `x.size(1) > 0` and enforces `past_kv is None and not use_cache` when `causal=False` (skipped during `torch.compile` tracing via `_is_compiling()`).
 - `_update_kv_cache(k, v, past_kv=None, use_cache=False)` — Concatenates `past_kv` along sequence dimension `2`, checks `total_len <= self.block_size`, and returns `(k, v, present_kv, past_len, total_len)`.
-- `_prepare_attn_mask(attention_mask, B, T, past_len, total_len)` — Handles three regimes:
+- `_prepare_attn_mask(attention_mask, B, T, past_len, total_len, device)` — Handles three regimes:
   1. `attention_mask` provided (`(B, total_len)`): combines padding mask with causal mask (if `causal=True` and `T > 1`) and guards all-masked query rows against `0/0 -> NaN` in softmax.
   2. `attention_mask is None`, `causal=True`, `T > 1`, `past_len == 0`: uses `is_causal=True` fast path (FlashAttention / Memory-Efficient SDPA).
-  3. `attention_mask is None`, `causal=True`, `T > 1`, `past_len > 0`: uses explicit offset slice from `self.bias`.
-- `_attend(q, k, v, attn_mask=None, valid_queries=None, use_is_causal=False)` — Calls `F.scaled_dot_product_attention` and zeros out outputs for query rows that had no valid keys.
+  3. `attention_mask is None`, `causal=True`, `T > 1`, `past_len > 0`: builds an explicit `(T, total_len)` offset causal mask dynamically.
+- `_attend(q, k, v, attn_mask=None, valid_queries=None, use_is_causal=False, enable_gqa=False)` — Calls `F.scaled_dot_product_attention` and zeros out outputs for query rows that had no valid keys.
 
 ### `MultiheadAttention(BaseAttention)`
 
@@ -101,7 +101,7 @@ Subclass of `nn.Embedding(block_size, n_embd)`.
 
 ### `RotaryEmbedding(head_dim, block_size, base=10000.0)`
 
-Precomputes `cos_cached` and `sin_cached` buffers of shape `(block_size, head_dim // 2)` with `persistent=False`.
+Precomputes `cos_cached` and `sin_cached` buffers of shape `(block_size, head_dim // 2)` with `persistent=False`. Buffers stay `float32` even after `.to(torch.bfloat16)` or `.to(torch.float16)`.
 - Requires `head_dim > 0` and even.
 - **Forward:** `forward(seq_len, position_ids=None, past_len=0)` returns `(cos, sin)` broadcastable to `(B, n_head, T, head_dim // 2)`.
 
