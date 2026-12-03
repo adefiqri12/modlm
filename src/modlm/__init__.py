@@ -1,9 +1,11 @@
 from modlm.architectures import GPT2
 from modlm.blocks import (
     MLP,
+    BaseMLP,
     MultiheadAttention,
     RawLayerNorm,
     RMSNorm,
+    SwiGLUMLP,
     TransformerBlock,
     apply_rope,
 )
@@ -16,6 +18,8 @@ __all__ = [
     "RawLayerNorm",
     "MultiheadAttention",
     "MLP",
+    "BaseMLP",
+    "SwiGLUMLP",
     "TransformerBlock",
     "apply_rope",
     "ByteBPE",

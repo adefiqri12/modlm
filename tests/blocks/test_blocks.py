@@ -4,10 +4,12 @@ import torch
 from modlm.blocks import (
     MLP,
     BaseAttention,
+    BaseMLP,
     BaseTransformer,
     MultiheadAttention,
     RawLayerNorm,
     RMSNorm,
+    SwiGLUMLP,
     TransformerBlock,
     apply_rope,
 )
@@ -39,6 +41,42 @@ def test_mlp_shape_and_dtype():
     assert out.shape == x.shape
     assert out.dtype == x.dtype
     assert torch.isfinite(out).all()
+
+
+def test_swiglu_mlp_shape_and_dtype():
+    torch.manual_seed(0)
+    x = torch.randn(2, 6, 32, dtype=torch.float32)
+    mlp = SwiGLUMLP(n_embd=32, dropout=0.0)
+    assert mlp.c_fc.out_features == 128
+    assert mlp.c_fc.out_features % 64 == 0
+    out = mlp(x)
+    assert out.shape == x.shape
+    assert out.dtype == x.dtype
+    assert torch.isfinite(out).all()
+
+
+def test_swiglu_mlp_hidden_dim_guards():
+    torch.manual_seed(0)
+    mlp = SwiGLUMLP(n_embd=32, dropout=0.0, multiple_of=128)
+    assert mlp.c_fc.out_features == 128
+
+    with pytest.raises(AssertionError):
+        SwiGLUMLP(n_embd=32, hidden_mult=0.01)
+
+    with pytest.raises(AssertionError):
+        SwiGLUMLP(n_embd=32, hidden_mult=0.0)
+
+    with pytest.raises(AssertionError):
+        SwiGLUMLP(n_embd=32, multiple_of=0)
+
+
+def test_mlp_base_and_subclass():
+    torch.manual_seed(0)
+    with pytest.raises(TypeError):
+        BaseMLP(n_embd=32)
+
+    assert isinstance(MLP(n_embd=32, dropout=0.0), BaseMLP)
+    assert isinstance(SwiGLUMLP(n_embd=32, dropout=0.0), BaseMLP)
 
 
 def test_apply_rope_shape_and_norm_preservation():

@@ -5,7 +5,7 @@ from .embedding import (
     _is_compiling,
     apply_rope,
 )
-from .mlp import MLP
+from .mlp import MLP, BaseMLP, SwiGLUMLP
 from .norm import RawLayerNorm, RMSNorm
 from .transformer import BaseTransformer, TransformerBlock
 
@@ -15,6 +15,8 @@ __all__ = [
     "BaseAttention",
     "MultiheadAttention",
     "MLP",
+    "BaseMLP",
+    "SwiGLUMLP",
     "BaseTransformer",
     "TransformerBlock",
     "RotaryEmbedding",
