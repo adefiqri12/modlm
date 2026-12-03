@@ -12,7 +12,7 @@ The framework keeps model components, complete architectures, data tools, and tr
 
 - **Composable building blocks.** Attention, normalization, embeddings, feed-forward layers, and Transformer blocks are implemented as standalone pieces you can reuse or swap out.
 - **Flexible GPT-2 architecture.** One model supports both causal language modeling for text generation and bidirectional masked language modeling for protein sequences, with configurable positional encoding and weight tying.
-- **Ready-to-use data tools.** Includes tokenizers and loaders for text and protein workflows, covering byte-level BPE, protein sequence tokenization, batching, and masked-language-model data preparation.
+- **Ready-to-use data tools.** Includes tokenizers and loaders for text, chat SFT, and protein workflows, covering byte-level BPE, Gemma-4 style chat turn formatting, protein sequence tokenization, batching, and masked-language-model data preparation.
 - **Minimal training utilities.** Comes with a lightweight training stack for optimization, learning-rate scheduling, generation, evaluation, and reproducible experiments.
 
 ---
@@ -178,6 +178,7 @@ For full conventions (KV-cache support, `_is_compiling()` guards, custom `BaseAt
 End-to-end training & evaluation walkthroughs:
 
 - **[GPT-2 Text Causal LM](notebooks/gpt2-text.ipynb)** — ByteBPE tokenizer training, Tiny Shakespeare causal pretraining, TensorBoard logging, KV-cached streaming generation, and Bits-Per-Byte benchmarking.
+- **[GPT-2 Chat Assistant](notebooks/gpt2-chat.ipynb)** — Single-phase SFT on `databricks-dolly-15k` with `<|turn>` / `<turn|>` chat tokens, `ChatSFTLoader` loss masking, KV-cached `generate_chat_reply`, and chat response evaluation.
 - **[GPT-2 Protein MLM](notebooks/gpt2-protein.ipynb)** — UniProt Swiss-Prot homology-grouped splitting, `FastProteinMLMLoader`, mixed-precision (`bf16`/`fp16`) training with gradient accumulation, and masked residue reconstruction.
 
 ---
@@ -188,8 +189,8 @@ Detailed API and architecture guides live in [`docs/`](docs/README.md):
 
 - [Blocks Reference](docs/blocks.md) — Attention, MLP, Norms, Embeddings, RoPE, TransformerBlock
 - [Architectures Reference](docs/architectures.md) — `GPT2` (causal & MLM), weight tying, initialization, KV cache
-- [Data & Tokenizers](docs/data.md) — `ByteBPE`, `ProteinTokenizer`, `get_batch`, `FastProteinMLMLoader`
-- [Training & Evaluation](docs/training.md) — `RawAdamW`, `get_lr`, `generate`, `stream_generate`, `compute_bpb`, `benchmark_run`
+- [Data & Tokenizers](docs/data.md) — `ByteBPE`, `ProteinTokenizer`, `get_batch`, `FastProteinMLMLoader`, `ChatSFTLoader`, chat formatting
+- [Training & Evaluation](docs/training.md) — `RawAdamW`, `get_lr`, `generate`, `stream_generate`, `generate_chat_reply`, `compute_bpb`, `benchmark_run`
 - [Extending `modlm`](docs/extending.md) — Adding custom layers, blocks, architectures, and tests
 
 ---
@@ -206,7 +207,7 @@ Detailed API and architecture guides live in [`docs/`](docs/README.md):
 ├── src/modlm/
 │   ├── architectures/    # Model classes (gpt2.py)
 │   ├── blocks/           # Reusable layers (attention, embedding, mlp, norm, transformer)
-│   ├── data/             # Tokenizers & loaders (text, protein)
+│   ├── data/             # Tokenizers & loaders (text, protein, chat)
 │   └── training/         # Optimizers, schedulers, eval, generation, utils
 └── tests/                # Fast offline CPU unit tests mirroring src/modlm/
 ```

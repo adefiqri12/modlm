@@ -3,7 +3,7 @@ import math
 import torch
 
 from modlm.architectures import GPT2
-from modlm.data import CHAT_SPECIAL_TOKENS, EOS_TOKEN, ByteBPE, ChatSFTLoader
+from modlm.data import CHAT_SPECIAL_TOKENS, END_OF_TURN_TOKEN, EOS_TOKEN, ByteBPE, ChatSFTLoader
 from modlm.training import (
     RawAdamW,
     estimate_loss_chat,
@@ -76,6 +76,7 @@ def test_estimate_loss_chat_and_score_chat_responses():
 def test_generate_chat_reply_stops_on_eos():
     torch.manual_seed(0)
     tok = _make_chat_bpe()
+    eot_id = tok.special_tokens[END_OF_TURN_TOKEN]
     eos_id = tok.special_tokens[EOS_TOKEN]
     model = GPT2(
         vocab_size=tok.vocab_size,
@@ -86,11 +87,11 @@ def test_generate_chat_reply_stops_on_eos():
         dropout=0.0,
         causal=True,
     )
-    # Bias ln_f + lm_head so the model immediately predicts EOS_TOKEN
+    # Bias ln_f + lm_head so the model immediately predicts END_OF_TURN_TOKEN
     with torch.no_grad():
         model.ln_f.bias.fill_(1.0)
         model.lm_head.weight.zero_()
-        model.lm_head.weight[eos_id].fill_(10.0)
+        model.lm_head.weight[eot_id].fill_(10.0)
 
     res = generate_chat_reply(
         model,
@@ -114,6 +115,6 @@ def test_generate_chat_reply_stops_on_eos():
         temperature=1.0,
         top_k=5,
         device="cpu",
-        eos_token_id=eos_id,
+        eos_token_id=eot_id,
     )
-    assert out == f"Hi{EOS_TOKEN}"
+    assert out == f"Hi{END_OF_TURN_TOKEN}"

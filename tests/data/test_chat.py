@@ -1,11 +1,10 @@
 import torch
 
 from modlm.data import (
-    ASSISTANT_TOKEN,
     CHAT_SPECIAL_TOKENS,
-    EOS_TOKEN,
+    END_OF_TURN_TOKEN,
     PAD_TOKEN,
-    USER_TOKEN,
+    START_OF_TURN_TOKEN,
     ByteBPE,
     ChatSFTLoader,
     encode_chat_example,
@@ -50,8 +49,18 @@ def test_format_dolly_messages_and_prompt_roundtrip():
     assert "Context:\nParis is in France." in msgs_ctx[0]["content"]
 
     prompt = format_chat_prompt(msgs[:1], add_generation_prompt=True)
-    assert prompt == f"{USER_TOKEN}\nWhat is 2 + 2?{EOS_TOKEN}\n{ASSISTANT_TOKEN}\n"
+    assert prompt == f"{START_OF_TURN_TOKEN}user\nWhat is 2 + 2?{END_OF_TURN_TOKEN}\n{START_OF_TURN_TOKEN}model\n"
     assert tok.decode(tok.encode(prompt)) == prompt
+
+    sys_prompt = format_chat_prompt(
+        [{"role": "system", "content": "Be brief."}, *msgs[:1]],
+        add_generation_prompt=True,
+    )
+    assert sys_prompt == (
+        f"{START_OF_TURN_TOKEN}system\nBe brief.{END_OF_TURN_TOKEN}\n"
+        f"{START_OF_TURN_TOKEN}user\nWhat is 2 + 2?{END_OF_TURN_TOKEN}\n"
+        f"{START_OF_TURN_TOKEN}model\n"
+    )
 
 
 def test_encode_chat_example_masks_prompt_and_keeps_eos_in_loss():
@@ -67,8 +76,8 @@ def test_encode_chat_example_masks_prompt_and_keeps_eos_in_loss():
     assert x.dtype == torch.long
     assert y.dtype == torch.long
 
-    eos_id = tok.special_tokens[EOS_TOKEN]
-    assert y[-1].item() == eos_id
+    eot_id = tok.special_tokens[END_OF_TURN_TOKEN]
+    assert y[-1].item() == eot_id
 
     prompt_ids = tok.encode(format_chat_prompt(msgs[:1], add_generation_prompt=True))
     prompt_len = len(prompt_ids)
@@ -76,7 +85,7 @@ def test_encode_chat_example_masks_prompt_and_keeps_eos_in_loss():
     assert (y[prompt_len - 1 :] != -100).all()
 
     reply_tokens = y[prompt_len - 1 :].tolist()
-    assert tok.decode(reply_tokens) == f"Hello!{EOS_TOKEN}"
+    assert tok.decode(reply_tokens) == f"Hello!{END_OF_TURN_TOKEN}"
 
 
 def test_encode_chat_example_truncation_preserves_eos():
@@ -90,7 +99,7 @@ def test_encode_chat_example_truncation_preserves_eos():
 
     assert x.shape == (32,)
     assert y.shape == (32,)
-    assert y[-1].item() == tok.special_tokens[EOS_TOKEN]
+    assert y[-1].item() == tok.special_tokens[END_OF_TURN_TOKEN]
     assert (y != -100).any()
 
 

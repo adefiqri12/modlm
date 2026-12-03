@@ -12,6 +12,16 @@ from modlm.data import (
     read_fasta,
     read_fasta_grouped,
     FastProteinMLMLoader,
+    PAD_TOKEN,
+    START_OF_TURN_TOKEN,
+    END_OF_TURN_TOKEN,
+    EOS_TOKEN,
+    CHAT_SPECIAL_TOKENS,
+    format_dolly_messages,
+    format_chat_prompt,
+    encode_chat_example,
+    ChatSFTLoader,
+    load_dolly_15k,
 )
 ```
 
@@ -94,4 +104,51 @@ x, y, attention_mask = loader.get_batch()
 3. **Compile-Friendly Padding:** Rounds batch `seq_len` up to the nearest multiple of `bucket_multiple` (default `64`) to avoid `torch.compile` recompilation thrashing.
 4. **BERT/ESM 80/10/10 Masking:** Selects `mask_prob` of non-special residue tokens: 80% replaced with `<mask>`, 10% replaced with a random residue ID, 10% left unchanged. Unmasked and pad positions get target `-100` (`ignore_index`).
 5. **Async CUDA Transfer:** Uses `pin_memory().to(device, non_blocking=True)` when `device` is CUDA.
+
+---
+
+## Chat SFT Data & Formatting (`modlm.data.chat`)
+
+Utilities for Gemma-4 style multi-turn chat formatting, assistant-only loss masking, and `databricks-dolly-15k` supervised fine-tuning.
+
+### Special Tokens & Role Normalization
+
+- **`CHAT_SPECIAL_TOKENS`:** `(PAD_TOKEN, START_OF_TURN_TOKEN, END_OF_TURN_TOKEN, EOS_TOKEN)`
+  - `PAD_TOKEN = "<|pad|>"`
+  - `START_OF_TURN_TOKEN = "<|turn>"`
+  - `END_OF_TURN_TOKEN = "<turn|>"`
+  - `EOS_TOKEN = "<|eos|>"`
+- **Role normalization:** `"system"` → `"system"`, `"user"` → `"user"`, `"assistant"` / `"model"` → `"model"`. Any other role raises `ValueError`.
+
+### `format_chat_prompt(messages, add_generation_prompt=True)`
+
+Formats a list of `{"role": ..., "content": ...}` dicts (or a single string, treated as a `"user"` message) into turn-delimited text:
+
+```text
+<|turn>user
+Hello!<turn|>
+<|turn>model
+```
+
+When `add_generation_prompt=True`, appends `<|turn>model\n` so the model immediately generates the assistant's reply.
+
+### `encode_chat_example(messages, tokenizer, block_size=256)`
+
+Encodes a conversation into `(x, y)` token tensors of length `<= block_size` for next-token SFT:
+
+- Requires `START_OF_TURN_TOKEN` and `END_OF_TURN_TOKEN` in `tokenizer.special_tokens`.
+- Masks `"system"`, `"user"`, and `<|turn>model\n` header tokens with `-100` so cross-entropy loss is computed only on model reply tokens and the trailing `<turn|>` token.
+- When a conversation exceeds `block_size + 1` tokens, truncates while preserving at least `min(16, (block_size + 1) // 2)` reply tokens and ending on `<turn|>`.
+
+### `format_dolly_messages(row)` & `load_dolly_15k(data_dir="datasets", val_ratio=0.05, seed=42)`
+
+- `format_dolly_messages(row)` converts a `databricks-dolly-15k` JSON row (`instruction`, optional `context`, `response`) into a two-turn `user` / `assistant` message list.
+- `load_dolly_15k(...)` downloads `databricks-dolly-15k.jsonl` into `data_dir` if not already present, filters valid rows, shuffles deterministically with `seed`, and returns `(train_examples, val_examples)`.
+
+### `ChatSFTLoader(examples, tokenizer, block_size=256, batch_size=32, device="cpu")`
+
+Pre-encodes conversations via `encode_chat_example` (requires `PAD_TOKEN` in `tokenizer.special_tokens`) and yields dynamically padded `(xb, yb)` batches on `device` (padding inputs with `<|pad|>` and targets with `-100` up to `min(max_len, block_size)`):
+
+- `get_batch()` — Samples a random batch of size `batch_size` for training.
+- `iter_batches(max_batches=None)` — Iterates sequentially over `samples` for deterministic validation evaluation.
 
