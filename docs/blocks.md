@@ -6,7 +6,10 @@ All reusable neural network layers live in `src/modlm/blocks/` and are exported 
 from modlm.blocks import (
     BaseAttention,
     MultiheadAttention,
+    LlamaGQAttention,
     MLP,
+    BaseMLP,
+    SwiGLUMLP,
     RMSNorm,
     RawLayerNorm,
     LearnedPositionalEmbedding,
@@ -14,6 +17,7 @@ from modlm.blocks import (
     apply_rope,
     BaseTransformer,
     TransformerBlock,
+    LlamaBlock,
 )
 ```
 
@@ -56,20 +60,49 @@ y, present_kv = attn(
 )
 ```
 
+### `LlamaGQAttention(BaseAttention)`
+
+Llama 3 Grouped Query Attention. Query heads are projected to `n_head` heads; keys and values are projected to a smaller `n_kv_head` head count and shared across query groups.
+
+**Constructor:** `LlamaGQAttention(n_embd, n_head, n_kv_head, block_size, dropout=0.0, causal=True)`
+
+- `head_dim = n_embd // n_head` (coupled; no separate `head_dim` argument).
+- Requires `n_kv_head > 0` and `n_head % n_kv_head == 0`.
+- Four separate bias-free projections: `q_proj` `(n_embd -> n_embd)`, `k_proj` / `v_proj` `(n_embd -> n_kv_head * head_dim)`, `o_proj` `(n_embd -> n_embd)`.
+- Full global causal attention with standard softmax — no attention sinks, no sliding window.
+- Uses `F.scaled_dot_product_attention(..., enable_gqa=True)` when `n_kv_head != n_head`, so K/V are never materialized at full head count.
+- KV cache stores unexpanded tensors of shape `(B, n_kv_head, total_len, head_dim)`.
+
+**Forward** matches `MultiheadAttention`: `(y, present_kv) = attn(x, attention_mask=None, past_kv=None, use_cache=False, rotary_pos_emb=None)`.
+
 ---
 
 ## Feed-Forward Network (`modlm.blocks.mlp`)
 
-### `MLP(n_embd, dropout=0.1)`
+### `BaseMLP(n_embd, dropout=0.1)`
+
+Abstract base class (`nn.Module, ABC`) for position-wise feed-forward networks. Asserts `n_embd > 0` and defines `forward(x)`.
+
+### `MLP(BaseMLP)`
 
 Standard GPT-2 position-wise feed-forward network with `4x` hidden expansion and GELU activation:
 - `c_fc`: `nn.Linear(n_embd, 4 * n_embd)`
 - `c_proj`: `nn.Linear(4 * n_embd, n_embd)`
-- `dropout`: `nn.Dropout(dropout)`
+- `dropout_layer`: `nn.Dropout(dropout)`
 
-**Forward:** `self.dropout(self.c_proj(F.gelu(self.c_fc(x))))`
+**Forward:** `self.dropout_layer(self.c_proj(F.gelu(self.c_fc(x))))`
 
-> **Tip:** To experiment with SwiGLU, GeGLU, or MoE layers, create a new class in `src/modlm/blocks/mlp.py` (see [Extending `modlm`](extending.md)).
+### `SwiGLUMLP(BaseMLP)`
+
+LLaMA-style gated feed-forward network.
+
+**Constructor:** `SwiGLUMLP(n_embd, dropout=0.1, hidden_mult=8 / 3, multiple_of=64)`
+
+- `hidden_dim = int(hidden_mult * n_embd)`, rounded up to the nearest multiple of `multiple_of`. Llama 3 uses `hidden_mult=(8/3)*1.3` and `multiple_of=1024`.
+- Three bias-free projections: `c_fc` and `c_gate` `(n_embd -> hidden_dim)`, `c_proj` `(hidden_dim -> n_embd)`.
+- **Forward:** `self.dropout_layer(self.c_proj(F.silu(self.c_gate(x)) * self.c_fc(x)))`
+
+> **Tip:** To experiment with GeGLU or MoE layers, subclass `BaseMLP` in `src/modlm/blocks/mlp.py` (see [Extending `modlm`](extending.md)).
 
 ---
 
@@ -129,4 +162,13 @@ Pre-LN Transformer block composed of:
 2. `ln_2` (`nn.LayerNorm(n_embd)`) → `mlp` (`MLP`) + residual connection
 
 Returns `(x, present_kv)`.
+
+### `LlamaBlock(BaseTransformer)`
+
+Pre-norm Llama 3 block. Same `(x, present_kv)` interface as `TransformerBlock`, but with RMSNorm and a gated MLP.
+
+**Constructor:** `LlamaBlock(n_embd, n_head, n_kv_head, block_size, dropout=0.0, causal=True, norm_eps=1e-5, mlp_hidden_mult=8 / 3, mlp_multiple_of=64)`
+
+1. `ln_1` (`RMSNorm(n_embd, eps=norm_eps)`) → `attn` (`LlamaGQAttention`) + residual connection
+2. `ln_2` (`RMSNorm(n_embd, eps=norm_eps)`) → `mlp` (`SwiGLUMLP`) + residual connection
 
