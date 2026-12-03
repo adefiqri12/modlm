@@ -2,6 +2,8 @@ import json
 import re
 from collections import Counter
 
+import numpy as np
+
 GPT2_SPLIT_PATTERN = re.compile(
     r"""'s|'t|'re|'ve|'m|'ll|'d| ?[^\W\d_]+| ?\d+| ?(?:[^\s\w]|_)+|\s+(?!\S)|\s+"""
 )
@@ -179,6 +181,34 @@ class ByteBPE:
 
         tok.register_special_tokens(data.get("special_tokens", {}))
         return tok
+
+
+class ByteTokenizer:
+    def __init__(self):
+        self.vocab_size = 256
+        self.bos_idx = 254
+        self.eos_idx = 255
+        self.dtype = np.uint8
+
+    def encode(self, seqs, add_bos=False, add_eos=False, **kwargs):
+        # seqs: list[str] -> list[{"input_ids": (T,)}]
+        total_outputs = []
+        for text in seqs:
+            text_byte = text.encode("utf-8")
+            if add_bos:
+                text_byte = bytes([self.bos_idx]) + text_byte
+            if add_eos:
+                text_byte = text_byte + bytes([self.eos_idx])
+            text_byte = bytearray(text_byte)
+            text_byte_ids = np.array(text_byte, dtype=self.dtype)
+            total_outputs.append({"input_ids": text_byte_ids})
+        return total_outputs
+
+    def decode(self, tokens, **kwargs):
+        # tokens: (T,) array or list[int] -> str
+        if isinstance(tokens, np.ndarray):
+            tokens = tokens.tolist()
+        return bytearray(tokens).decode("utf-8", **kwargs)
 
 
 class ProteinTokenizer:
