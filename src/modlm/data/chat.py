@@ -1,8 +1,3 @@
-import json
-import random
-import urllib.request
-from pathlib import Path
-
 import torch
 
 PAD_TOKEN = "<|pad|>"
@@ -23,10 +18,6 @@ def _normalize_role(role):
     if role not in _ROLE_MAP:
         raise ValueError(f"Unsupported chat role: {role!r}")
     return _ROLE_MAP[role]
-
-DOLLY_15K_URL = (
-    "https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/main/databricks-dolly-15k.jsonl"
-)
 
 
 def format_dolly_messages(row):
@@ -158,29 +149,4 @@ class ChatSFTLoader:
                 break
             yield self._collate(self.samples[start : start + self.batch_size])
             count += 1
-
-
-def load_dolly_15k(data_dir="datasets", val_ratio=0.05, seed=42):
-    if not 0.0 < val_ratio < 1.0:
-        raise ValueError(f"val_ratio must be in (0, 1), got {val_ratio}")
-
-    data_path = Path(data_dir) / "databricks-dolly-15k.jsonl"
-    data_path.parent.mkdir(parents=True, exist_ok=True)
-    if not data_path.exists():
-        urllib.request.urlretrieve(DOLLY_15K_URL, data_path)
-
-    examples = []
-    with open(data_path, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            row = json.loads(line)
-            if (row.get("instruction") or "").strip() and (row.get("response") or "").strip():
-                examples.append(format_dolly_messages(row))
-
-    rng = random.Random(seed)
-    rng.shuffle(examples)
-    val_size = max(1, int(len(examples) * val_ratio))
-    return examples[val_size:], examples[:val_size]
 

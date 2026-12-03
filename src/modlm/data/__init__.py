@@ -8,7 +8,6 @@ from .chat import (
     encode_chat_example,
     format_chat_prompt,
     format_dolly_messages,
-    load_dolly_15k,
 )
 from .protein import FastProteinMLMLoader, read_fasta, read_fasta_grouped
 from .text import get_batch
@@ -32,6 +31,5 @@ __all__ = [
     "format_chat_prompt",
     "encode_chat_example",
     "ChatSFTLoader",
-    "load_dolly_15k",
 ]
 
