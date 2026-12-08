@@ -1,4 +1,4 @@
-from modlm.data import ByteBPE, ProteinTokenizer
+from modlm.data import ByteBPE, ByteTokenizer, ProteinTokenizer
 
 
 def test_byte_bpe_roundtrip_and_special_tokens():
@@ -23,6 +23,28 @@ def test_byte_bpe_roundtrip_and_special_tokens():
     ids_plain = tok.encode(sample, allowed_special="none")
     assert tok.special_tokens["<|endoftext|>"] not in ids_plain
     assert tok.decode(ids_plain) == sample
+
+
+def test_byte_tokenizer_roundtrip_and_bos_eos():
+    tok = ByteTokenizer()
+    assert tok.vocab_size == 256
+    assert tok.bos_idx == 254
+    assert tok.eos_idx == 255
+
+    seqs = ["hello", "wörld"]
+    outputs = tok.encode(seqs)
+    assert len(outputs) == 2
+    for text, out in zip(seqs, outputs):
+        ids = out["input_ids"]
+        assert ids.dtype == tok.dtype
+        assert len(ids) == len(text.encode("utf-8"))
+        assert tok.decode(ids) == text
+
+    outputs = tok.encode(["hi"], add_bos=True, add_eos=True)
+    ids = outputs[0]["input_ids"]
+    assert ids[0] == tok.bos_idx
+    assert ids[-1] == tok.eos_idx
+    assert len(ids) == len("hi".encode("utf-8")) + 2
 
 
 def test_protein_tokenizer_specials_and_roundtrip():
