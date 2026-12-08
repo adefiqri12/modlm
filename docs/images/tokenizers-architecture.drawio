@@ -1,0 +1,163 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="tokenizers-arch" name="Page-1">
+    <mxGraphModel dx="920" dy="580" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="920" pageHeight="580" math="0" shadow="0" adaptiveColors="auto">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="modlm Tokenizers" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#1B1F24;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="320" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== COLUMN 1: ByteBPE ==================== -->
+        <mxCell id="col1" value="ByteBPE" style="rounded=1;arcSize=8;html=1;fillColor=#EAF6FD;strokeColor=#2C7A9B;strokeWidth=2;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="48" width="280" height="504" as="geometry" />
+        </mxCell>
+        <mxCell id="col1_sub" value="Trainable BPE (text)" style="text;html=1;align=right;verticalAlign=middle;fontSize=10;fontColor=#2C7A9B;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="150" y="52" width="138" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Output (top) -> Input (bottom) -->
+        <mxCell id="bpe_out" value="Token IDs" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FDE3D3;strokeColor=#D9A184;" vertex="1" parent="1">
+          <mxGeometry x="50" y="96" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bpe_merge_grp" value="Iterative BPE Merges" style="rounded=1;arcSize=6;html=1;fillColor=#FCE9F7;strokeColor=#C08FBF;strokeWidth=2;fontSize=10;fontStyle=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="38" y="162" width="244" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="bpe_train_note" value="train(): learn frequent pairs" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fontColor=#2E7D32;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="48" y="186" width="224" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="bpe_merge" value="Apply learned merges" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#595959;strokeColor=#595959;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="50" y="214" width="220" height="36" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bpe_utf8" value="UTF-8 bytes" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DFF3E0;strokeColor=#8CBF92;" vertex="1" parent="1">
+          <mxGeometry x="50" y="300" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bpe_pre" value="Regex pre-tokenization" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DCE9F5;strokeColor=#7FA8C9;" vertex="1" parent="1">
+          <mxGeometry x="50" y="362" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bpe_spec" value="Special token split" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF6E0;strokeColor=#E8C36A;" vertex="1" parent="1">
+          <mxGeometry x="50" y="424" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bpe_in" value="Input text" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#595959;" vertex="1" parent="1">
+          <mxGeometry x="50" y="486" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Arrows Column 1 (Bottom to Top) -->
+        <mxCell id="e1_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bpe_in" target="bpe_spec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bpe_spec" target="bpe_pre"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bpe_pre" target="bpe_utf8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bpe_utf8" target="bpe_merge"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bpe_merge" target="bpe_out"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_bypass" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C0762A;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;endSize=4;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="bpe_spec" target="bpe_out">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="440" />
+              <mxPoint x="290" y="112" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ==================== COLUMN 2: ByteTokenizer ==================== -->
+        <mxCell id="col2" value="ByteTokenizer" style="rounded=1;arcSize=8;html=1;fillColor=#EAF6FD;strokeColor=#2C7A9B;strokeWidth=2;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="48" width="280" height="504" as="geometry" />
+        </mxCell>
+        <mxCell id="col2_sub" value="Raw bytes" style="text;html=1;align=right;verticalAlign=middle;fontSize=10;fontColor=#2C7A9B;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="450" y="52" width="138" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Output (top) -> Input (bottom) -->
+        <mxCell id="bt_out" value="Token ID arrays" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FDE3D3;strokeColor=#D9A184;" vertex="1" parent="1">
+          <mxGeometry x="350" y="96" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bt_arr" value="Cast to uint8 array" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DFF3E0;strokeColor=#8CBF92;" vertex="1" parent="1">
+          <mxGeometry x="350" y="174" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bt_vocab" value="Fixed byte vocabulary" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#595959;strokeColor=#595959;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="350" y="252" width="220" height="36" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bt_bos" value="Optional BOS / EOS" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF6E0;strokeColor=#E8C36A;" vertex="1" parent="1">
+          <mxGeometry x="350" y="330" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bt_utf8" value="UTF-8 byte encoding" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DCE9F5;strokeColor=#7FA8C9;" vertex="1" parent="1">
+          <mxGeometry x="350" y="408" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bt_in" value="Input text batch" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#595959;" vertex="1" parent="1">
+          <mxGeometry x="350" y="486" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Arrows Column 2 (Bottom to Top) -->
+        <mxCell id="e2_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bt_in" target="bt_utf8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bt_utf8" target="bt_bos"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bt_bos" target="bt_vocab"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bt_vocab" target="bt_arr"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="bt_arr" target="bt_out"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- ==================== COLUMN 3: ProteinTokenizer ==================== -->
+        <mxCell id="col3" value="ProteinTokenizer" style="rounded=1;arcSize=8;html=1;fillColor=#EAF6FD;strokeColor=#2C7A9B;strokeWidth=2;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="620" y="48" width="280" height="504" as="geometry" />
+        </mxCell>
+        <mxCell id="col3_sub" value="Fixed IUPAC residues" style="text;html=1;align=right;verticalAlign=middle;fontSize=10;fontColor=#2C7A9B;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="750" y="52" width="138" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Output (top) -> Input (bottom) -->
+        <mxCell id="pt_out" value="Token IDs" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FDE3D3;strokeColor=#D9A184;" vertex="1" parent="1">
+          <mxGeometry x="650" y="96" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pt_vocab_grp" value="Fixed Residue Vocabulary" style="rounded=1;arcSize=6;html=1;fillColor=#FCE9F7;strokeColor=#C08FBF;strokeWidth=2;fontSize=10;fontStyle=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="638" y="162" width="244" height="168" as="geometry" />
+        </mxCell>
+        <mxCell id="pt_note" value="No training required" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;fontColor=#2E7D32;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="648" y="186" width="224" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="pt_unk" value="Unknown fallback" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DFF3E0;strokeColor=#8CBF92;" vertex="1" parent="1">
+          <mxGeometry x="650" y="216" width="220" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="pt_res" value="Map IUPAC residues" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#595959;strokeColor=#595959;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="650" y="276" width="220" height="36" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pt_norm" value="Normalize &amp; skip whitespace" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DCE9F5;strokeColor=#7FA8C9;" vertex="1" parent="1">
+          <mxGeometry x="650" y="362" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pt_spec" value="Special tokens &amp; BOS / EOS" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF6E0;strokeColor=#E8C36A;" vertex="1" parent="1">
+          <mxGeometry x="650" y="424" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pt_in" value="Protein sequence" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#595959;" vertex="1" parent="1">
+          <mxGeometry x="650" y="486" width="220" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Arrows Column 3 (Bottom to Top) -->
+        <mxCell id="e3_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="pt_in" target="pt_spec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="pt_spec" target="pt_norm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="pt_norm" target="pt_res"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="pt_res" target="pt_unk"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;endSize=4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="pt_unk" target="pt_out"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3_bypass" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C0762A;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;endSize=4;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="pt_spec" target="pt_out">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="890" y="440" />
+              <mxPoint x="890" y="112" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
