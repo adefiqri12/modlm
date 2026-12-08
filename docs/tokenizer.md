@@ -38,13 +38,11 @@ Vocabulary size pulls in the other direction. Every ID needs its own row in the 
 
 Use the BPE tokenizer for natural language and chat data, where common words and fragments repeat. Use the byte tokenizer when the input may contain anything and you want no vocabulary assumptions. Use the protein tokenizer when the input is amino acid sequences, especially for masked language modeling.
 
-One practical difference is worth knowing before you write a training loop. The BPE and protein tokenizers take one string and return a list of IDs. The byte tokenizer takes a list of strings and returns a list of dictionaries, each holding one array of IDs. That shape fits dataset loaders, so passing a single string to the byte tokenizer will not work. Wrap it in a list.
-
 ---
 
 ## BPETokenizer
 
-Byte pair encoding starts from bytes and repeatedly glues together the pairs it sees most often. A word that appears throughout a corpus can become one token. A rare word stays broken into smaller pieces, and the model can still represent it because every byte has a token of its own. This is why the tokenizer never needs an unknown token for UTF-8 text: any valid text can be written as bytes.
+Byte pair encoding starts from bytes and repeatedly glues together the pairs it sees most often. A word that appears throughout a corpus can become one token. A rare word stays broken into smaller pieces, and the model can still represent it because every byte has a token of its own.
 
 ### How it works
 
