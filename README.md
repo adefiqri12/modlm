@@ -48,11 +48,11 @@ The example below walks through a complete text-model loop in a few lines: train
 ```python
 import torch
 from modlm.architectures import GPT2
-from modlm.data import ByteBPE
+from modlm.data import BPETokenizer
 from modlm.training import generate
 
 # Train a small text tokenizer and build a causal model
-tokenizer = ByteBPE()
+tokenizer = BPETokenizer()
 tokenizer.train("To be, or not to be, that is the question.\n" * 10, vocab_size=280)
 model = GPT2(vocab_size=tokenizer.vocab_size, block_size=32, n_layer=2, n_head=2, n_embd=32)
 
@@ -177,7 +177,7 @@ For full conventions (KV-cache support, `_is_compiling()` guards, custom `BaseAt
 
 End-to-end training & evaluation walkthroughs:
 
-- **[GPT-2 Text Causal LM](notebooks/gpt2-text.ipynb)** — ByteBPE tokenizer training, Tiny Shakespeare causal pretraining, TensorBoard logging, KV-cached streaming generation, and Bits-Per-Byte benchmarking.
+- **[GPT-2 Text Causal LM](notebooks/gpt2-text.ipynb)** — BPETokenizer training, Tiny Shakespeare causal pretraining, TensorBoard logging, KV-cached streaming generation, and Bits-Per-Byte benchmarking.
 - **[GPT-2 Chat Assistant](notebooks/gpt2-chat.ipynb)** — Single-phase SFT on `databricks-dolly-15k` with ChatML `<|im_start|>` / `<|im_end|>` chat tokens, `ChatSFTLoader` loss masking, KV-cached `generate_chat_reply`, and chat response evaluation.
 - **[GPT-2 Protein MLM](notebooks/gpt2-protein.ipynb)** — UniProt Swiss-Prot homology-grouped splitting, `FastProteinMLMLoader`, mixed-precision (`bf16`/`fp16`) training with gradient accumulation, and masked residue reconstruction.
 
@@ -189,7 +189,7 @@ Detailed API and architecture guides live in [`docs/`](docs/README.md):
 
 - [Blocks Reference](docs/blocks.md) — Attention, MLP, Norms, Embeddings, RoPE, TransformerBlock
 - [Architectures Reference](docs/architectures.md) — `GPT2` (causal & MLM), weight tying, initialization, KV cache
-- [Data & Tokenizers](docs/data.md) — `ByteBPE`, `ProteinTokenizer`, `get_batch`, `FastProteinMLMLoader`, `ChatSFTLoader`, chat formatting
+- [Data & Tokenizers](docs/data.md) — `BPETokenizer`, `ProteinTokenizer`, `get_batch`, `FastProteinMLMLoader`, `ChatSFTLoader`, chat formatting
 - [Training & Evaluation](docs/training.md) — `RawAdamW`, `get_lr`, `generate`, `stream_generate`, `generate_chat_reply`, `compute_bpb`, `benchmark_run`
 - [Extending `modlm`](docs/extending.md) — Adding custom layers, blocks, architectures, and tests
 

@@ -18,7 +18,7 @@ from .text import get_batch
 from .tokenizers import (
     GPT2_SPLIT_PATTERN,
     GPT4_SPLIT_PATTERN,
-    ByteBPE,
+    BPETokenizer,
     ByteTokenizer,
     ProteinTokenizer,
 )
@@ -26,7 +26,7 @@ from .tokenizers import (
 __all__ = [
     "GPT2_SPLIT_PATTERN",
     "GPT4_SPLIT_PATTERN",
-    "ByteBPE",
+    "BPETokenizer",
     "ByteTokenizer",
     "ProteinTokenizer",
     "get_batch",

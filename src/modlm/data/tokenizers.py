@@ -14,7 +14,7 @@ GPT4_SPLIT_PATTERN = re.compile(
 )
 
 
-class ByteBPE:
+class BPETokenizer:
     def __init__(self, pattern=GPT4_SPLIT_PATTERN):
         self.pattern = re.compile(pattern) if isinstance(pattern, str) else pattern
         self.merges = {}  # (int, int) -> int

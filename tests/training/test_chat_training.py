@@ -3,7 +3,7 @@ import math
 import torch
 
 from modlm.architectures import GPT2
-from modlm.data import CHAT_SPECIAL_TOKENS, END_OF_TURN_TOKEN, EOS_TOKEN, ByteBPE, ChatSFTLoader
+from modlm.data import CHAT_SPECIAL_TOKENS, END_OF_TURN_TOKEN, EOS_TOKEN, BPETokenizer, ChatSFTLoader
 from modlm.training import (
     RawAdamW,
     estimate_loss_chat,
@@ -18,7 +18,7 @@ def _make_chat_bpe():
         "Hello! How can I help you today?\n"
         "What is the capital of France? Paris.\n"
     ) * 4
-    tok = ByteBPE()
+    tok = BPETokenizer()
     tok.train(corpus, vocab_size=280, special_tokens=CHAT_SPECIAL_TOKENS)
     return tok
 

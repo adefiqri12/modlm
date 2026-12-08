@@ -9,7 +9,7 @@ from modlm.blocks import (
     TransformerBlock,
     apply_rope,
 )
-from modlm.data import ByteBPE, FastProteinMLMLoader, ProteinTokenizer
+from modlm.data import BPETokenizer, FastProteinMLMLoader, ProteinTokenizer
 from modlm.training import RawAdamW, get_lr, set_seed_strict
 
 __all__ = [
@@ -23,7 +23,7 @@ __all__ = [
     "SwiGLUMLP",
     "TransformerBlock",
     "apply_rope",
-    "ByteBPE",
+    "BPETokenizer",
     "ProteinTokenizer",
     "FastProteinMLMLoader",
     "RawAdamW",

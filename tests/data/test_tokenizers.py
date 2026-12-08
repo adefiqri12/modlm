@@ -1,14 +1,14 @@
-from modlm.data import ByteBPE, ByteTokenizer, ProteinTokenizer
+from modlm.data import BPETokenizer, ByteTokenizer, ProteinTokenizer
 
 
-def test_byte_bpe_roundtrip_and_special_tokens():
+def test_bpe_tokenizer_roundtrip_and_special_tokens():
     corpus = (
         "To be, or not to be, that is the question.\n"
         "Whether 'tis nobler in the mind to suffer.\n"
         "<|endoftext|>\n"
         "To sleep, perchance to dream.\n"
     ) * 4
-    tok = ByteBPE()
+    tok = BPETokenizer()
     tok.train(corpus, vocab_size=280, special_tokens=["<|endoftext|>"])
 
     assert tok.vocab_size <= 280

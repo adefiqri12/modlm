@@ -1,6 +1,6 @@
 # Data Loaders Reference (`modlm.data`)
 
-Dataset loaders and chat formatting utilities for natural language and protein sequences live in `src/modlm/data/`. For tokenizers (`ByteBPE`, `ByteTokenizer`, `ProteinTokenizer`), see the [Tokenizers Reference](tokenizer.md).
+Dataset loaders and chat formatting utilities for natural language and protein sequences live in `src/modlm/data/`. For tokenizers (`BPETokenizer`, `ByteTokenizer`, `ProteinTokenizer`), see the [Tokenizers Reference](tokenizer.md).
 
 ```python
 from modlm.data import (

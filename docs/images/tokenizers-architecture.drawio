@@ -10,8 +10,8 @@
           <mxGeometry x="20" y="10" width="320" height="28" as="geometry" />
         </mxCell>
 
-        <!-- ==================== COLUMN 1: ByteBPE ==================== -->
-        <mxCell id="col1" value="ByteBPE" style="rounded=1;arcSize=8;html=1;fillColor=#EAF6FD;strokeColor=#2C7A9B;strokeWidth=2;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
+        <!-- ==================== COLUMN 1: BPETokenizer ==================== -->
+        <mxCell id="col1" value="BPETokenizer" style="rounded=1;arcSize=8;html=1;fillColor=#EAF6FD;strokeColor=#2C7A9B;strokeWidth=2;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
           <mxGeometry x="20" y="48" width="280" height="504" as="geometry" />
         </mxCell>
         <mxCell id="col1_sub" value="Trainable BPE (text)" style="text;html=1;align=right;verticalAlign=middle;fontSize=10;fontColor=#2C7A9B;fontStyle=2;" vertex="1" parent="1">

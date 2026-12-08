@@ -6,7 +6,7 @@
 from modlm.data import (
     GPT2_SPLIT_PATTERN,
     GPT4_SPLIT_PATTERN,
-    ByteBPE,
+    BPETokenizer,
     ByteTokenizer,
     ProteinTokenizer,
 )
@@ -20,23 +20,23 @@ from modlm.data import (
 
 | Tokenizer | Domain | Training Required? | Vocabulary Size | Output of `encode()` |
 | :--- | :--- | :--- | :--- | :--- |
-| [`ByteBPE`](#bytebpe) | Natural language & chat SFT | Yes (`.train()`) | `256 + len(merges) + len(special_tokens)` | `list[int]` |
+| [`BPETokenizer`](#bpetokenizer) | Natural language & chat SFT | Yes (`.train()`) | `256 + len(merges) + len(special_tokens)` | `list[int]` |
 | [`ByteTokenizer`](#bytetokenizer) | Raw UTF-8 byte streams | No (fixed) | `256` | `list[{"input_ids": np.ndarray}]` (`uint8`) |
 | [`ProteinTokenizer`](#proteintokenizer) | Amino acid sequences (MLM) | No (fixed) | `31` (default: 5 special + 26 residues) | `list[int]` |
 
 ---
 
-## `ByteBPE`
+## `BPETokenizer`
 
-`ByteBPE` is a pure-Python **byte-level Byte Pair Encoding** tokenizer with regex pre-tokenization and special-token protection. Because its base vocabulary covers all 256 raw byte values (`0..255`), it can encode any valid UTF-8 text—including punctuation, emojis, and code—without ever producing `<unk>` tokens.
+`BPETokenizer` is a pure-Python **byte-level Byte Pair Encoding** tokenizer with regex pre-tokenization and special-token protection. Because its base vocabulary covers all 256 raw byte values (`0..255`), it can encode any valid UTF-8 text—including punctuation, emojis, and code—without ever producing `<unk>` tokens.
 
 ### How It Works
 
-1. **Special-token protection:** Before pre-tokenization or training, `ByteBPE` splits input text on registered special tokens (matched longest-first to avoid prefix collisions). Special tokens are never split into bytes or merged with neighboring text.
+1. **Special-token protection:** Before pre-tokenization or training, `BPETokenizer` splits input text on registered special tokens (matched longest-first to avoid prefix collisions). Special tokens are never split into bytes or merged with neighboring text.
 2. **Regex pre-tokenization:** Ordinary text segments are split into chunks using a compiled regex pattern so merges do not cross word/punctuation/number boundaries.
 3. **Byte conversion:** Each chunk is encoded as UTF-8 bytes (`0..255`).
 4. **Iterative BPE merges:**
-   - During **training**, `ByteBPE` counts unique regex chunks once with `collections.Counter` and repeatedly merges the highest-frequency adjacent pair `(p0, p1)` into a new token ID (`256, 257, ...`).
+   - During **training**, `BPETokenizer` counts unique regex chunks once with `collections.Counter` and repeatedly merges the highest-frequency adjacent pair `(p0, p1)` into a new token ID (`256, 257, ...`).
    - During **encoding**, `_encode_chunk` repeatedly merges the lowest-rank (earliest-learned) pair present in `self.merges` until no mergeable pairs remain.
 
 ### Pre-Tokenization Patterns
@@ -49,7 +49,7 @@ from modlm.data import (
 ### Constructor & Properties
 
 ```python
-tokenizer = ByteBPE(pattern=GPT4_SPLIT_PATTERN)
+tokenizer = BPETokenizer(pattern=GPT4_SPLIT_PATTERN)
 ```
 
 - `pattern`: A compiled `re.Pattern` or regex `str` (compiled on initialization).
@@ -75,15 +75,15 @@ tokenizer = ByteBPE(pattern=GPT4_SPLIT_PATTERN)
     - Any other value raises `ValueError`.
 - **`decode(ids)`**
   - Converts `ids` back to a UTF-8 `str` using `errors="replace"` (safe against partial multi-byte sequences). Raises `ValueError` if an ID is in neither `vocab` nor `inverse_special_tokens`.
-- **`save(path)` / `ByteBPE.load(path)`**
+- **`save(path)` / `BPETokenizer.load(path)`**
   - Serializes `pattern`, `merges`, and `special_tokens` to/from JSON (`UTF-8`).
 
 ### Example
 
 ```python
-from modlm.data import ByteBPE
+from modlm.data import BPETokenizer
 
-tok = ByteBPE()
+tok = BPETokenizer()
 tok.train("hello world! hello modlm!", vocab_size=270, special_tokens=["<|endoftext|>"])
 
 ids = tok.encode("hello modlm!<|endoftext|>")
@@ -91,14 +91,14 @@ text = tok.decode(ids)
 assert text == "hello modlm!<|endoftext|>"
 
 tok.save("bpe.json")
-tok2 = ByteBPE.load("bpe.json")
+tok2 = BPETokenizer.load("bpe.json")
 ```
 
 ---
 
 ## `ByteTokenizer`
 
-`ByteTokenizer` is a zero-training, byte-level tokenizer that maps UTF-8 bytes directly to `np.uint8` token IDs (`0..255`). Unlike `ByteBPE` and `ProteinTokenizer`, its `encode()` method operates on **batches of strings** and returns NumPy arrays.
+`ByteTokenizer` is a zero-training, byte-level tokenizer that maps UTF-8 bytes directly to `np.uint8` token IDs (`0..255`). Unlike `BPETokenizer` and `ProteinTokenizer`, its `encode()` method operates on **batches of strings** and returns NumPy arrays.
 
 ### Attributes
 

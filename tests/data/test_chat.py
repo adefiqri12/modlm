@@ -8,7 +8,7 @@ from modlm.data import (
     PAD_TOKEN,
     START_OF_TURN_TOKEN,
     THINK_TOKEN,
-    ByteBPE,
+    BPETokenizer,
     ChatSFTLoader,
     encode_chat_example,
     format_chat_messages,
@@ -22,7 +22,7 @@ def _make_chat_bpe():
         "What is the capital of France? Paris is the capital of France.\n"
         "Summarize the context clearly and concisely.\n"
     ) * 4
-    tok = ByteBPE()
+    tok = BPETokenizer()
     tok.train(corpus, vocab_size=300, special_tokens=CHAT_SPECIAL_TOKENS)
     return tok
 

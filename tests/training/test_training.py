@@ -3,7 +3,7 @@ import math
 import torch
 
 from modlm.architectures import GPT2
-from modlm.data import ByteBPE, FastProteinMLMLoader, ProteinTokenizer, get_batch
+from modlm.data import BPETokenizer, FastProteinMLMLoader, ProteinTokenizer, get_batch
 from modlm.training import (
     RawAdamW,
     estimate_loss_causal,
@@ -20,7 +20,7 @@ def _make_tiny_bpe():
         "<|endoftext|>\n"
         "To sleep, perchance to dream.\n"
     ) * 4
-    tok = ByteBPE()
+    tok = BPETokenizer()
     tok.train(corpus, vocab_size=280, special_tokens=["<|endoftext|>"])
     return tok
 

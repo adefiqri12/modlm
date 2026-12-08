@@ -12,7 +12,7 @@ Every component is written to be readable, hackable, and composable—shared Tra
 | :--- | :--- |
 | [Blocks Reference](blocks.md) | `MultiheadAttention`, `LlamaGQAttention`, `BaseAttention`, `MLP`, `BaseMLP`, `SwiGLUMLP`, `RMSNorm`, `RawLayerNorm`, `RotaryEmbedding`, `LearnedPositionalEmbedding`, `TransformerBlock`, `LlamaBlock`, `BaseTransformer` |
 | [Architectures Reference](architectures.md) | `GPT2` (causal & bidirectional MLM) and `Llama3` (causal, GQA + SwiGLU), weight initialization, weight tying, KV caching, and `forward()` options |
-| [Tokenizers Reference](tokenizer.md) | `ByteBPE`, `ByteTokenizer`, `ProteinTokenizer`, `GPT2_SPLIT_PATTERN`, `GPT4_SPLIT_PATTERN` |
+| [Tokenizers Reference](tokenizer.md) | `BPETokenizer`, `ByteTokenizer`, `ProteinTokenizer`, `GPT2_SPLIT_PATTERN`, `GPT4_SPLIT_PATTERN` |
 | [Data Loaders](data.md) | `get_batch`, `read_fasta`, `read_fasta_grouped`, `FastProteinMLMLoader`, `ChatSFTLoader`, `format_chat_prompt`, `encode_chat_example`, `load_dolly_15k` |
 | [Training & Evaluation](training.md) | `RawAdamW`, `get_lr`, `generate`, `stream_generate`, `generate_chat_reply`, `estimate_loss_causal`, `estimate_loss_chat`, `estimate_loss_mlm`, `score_chat_responses`, `compute_bpb`, `benchmark_run`, `set_seed_strict` |
 | [Extending `modlm`](extending.md) | Step-by-step recipes for adding custom MLP variants, attention/norm layers, custom architectures, and unit tests |
@@ -46,7 +46,7 @@ Data flows bottom to top: `Tokenized Text (B, T)` → embeddings → `n_layer` T
 
 ## Notebooks
 
-- [GPT-2 Causal Text LM (`notebooks/gpt2-text.ipynb`)](../notebooks/gpt2-text.ipynb) — End-to-end ByteBPE + causal GPT-2 training on Tiny Shakespeare with streaming KV-cache generation and BPB benchmarking.
+- [GPT-2 Causal Text LM (`notebooks/gpt2-text.ipynb`)](../notebooks/gpt2-text.ipynb) — End-to-end BPETokenizer + causal GPT-2 training on Tiny Shakespeare with streaming KV-cache generation and BPB benchmarking.
 - [GPT-2 Chat Assistant (`notebooks/gpt2-chat.ipynb`)](../notebooks/gpt2-chat.ipynb) — Single-phase chat SFT on `databricks-dolly-15k` using ChatML `<|im_start|>` / `<|im_end|>` tokens, `ChatSFTLoader`, KV-cached `generate_chat_reply`, and chat evaluation metrics.
 - [GPT-2 Protein MLM (`notebooks/gpt2-protein.ipynb`)](../notebooks/gpt2-protein.ipynb) — End-to-end bidirectional MLM pretraining on UniProt Swiss-Prot with homology-grouped splits, length-bucketed loading, AMP (`bf16`/`fp16`), and masked residue reconstruction.
 
