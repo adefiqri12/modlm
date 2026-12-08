@@ -14,6 +14,13 @@ except ImportError:
     Mamba2 = None
     _HAS_MAMBA2 = False
 
+try:
+    from mamba_ssm.ops.triton.ssd_combined import mamba_chunk_scan_combined
+    _HAS_MAMBA_CHUNK_SCAN = True
+except ImportError:
+    mamba_chunk_scan_combined = None
+    _HAS_MAMBA_CHUNK_SCAN = False
+
 
 @dataclass
 class RoutingState:
@@ -218,6 +225,50 @@ def downsample_padded(x: torch.Tensor, p: torch.Tensor, b: torch.Tensor):
 
 
 class DynamicDechunker(nn.Module):
+    @staticmethod
+    def _scan_mamba(
+        z_hat_f: torch.Tensor,
+        p_chunks_f: torch.Tensor,
+        prev: torch.Tensor,
+        chunk_mask: Optional[torch.Tensor],
+        has_state: bool,
+        use_cache: bool,
+    ):
+        B, M, D = z_hat_f.shape
+        p_eff = (
+            torch.where(chunk_mask, p_chunks_f, 0.0)
+            if chunk_mask is not None
+            else p_chunks_f
+        )
+        dt = (
+            torch.where(chunk_mask, -torch.log1p(-p_chunks_f), 0.0)
+            if chunk_mask is not None
+            else -torch.log1p(-p_chunks_f)
+        )
+        B_coeff = torch.where(
+            p_eff > 0.0, p_eff / dt.clamp(min=1e-12), 1.0
+        ).view(B, M, 1, 1)
+        C_coeff = z_hat_f.new_ones((B, M, 1, 1))
+        A_coeff = z_hat_f.new_full((1,), -1.0)
+        init_states = prev.view(B, 1, D, 1) if has_state else None
+        scan_res = mamba_chunk_scan_combined(
+            z_hat_f.unsqueeze(2),
+            dt.unsqueeze(-1),
+            A_coeff,
+            B_coeff,
+            C_coeff,
+            chunk_size=256,
+            initial_states=init_states,
+            dt_softplus=False,
+            return_final_states=use_cache,
+        )
+        if use_cache:
+            scan_out, final_states = scan_res
+            prev = final_states.view(B, D)
+        else:
+            scan_out = scan_res
+        return scan_out.squeeze(2), prev
+
     def forward(
         self,
         z_hat: torch.Tensor,
@@ -245,16 +296,26 @@ class DynamicDechunker(nn.Module):
             z_hat_f = z_hat.float()
             p_chunks_f = p_chunks.float().clamp(1e-4, 1.0 - 1e-4)
 
-            z_bar_steps = []
-            for m in range(M):
-                pm = p_chunks_f[:, m : m + 1]
-                updated = pm * z_hat_f[:, m] + (1.0 - pm) * prev
-                if chunk_mask is not None:
-                    prev = torch.where(chunk_mask[:, m : m + 1], updated, prev)
-                else:
-                    prev = updated
-                z_bar_steps.append(prev)
-            z_bar = torch.stack(z_bar_steps, dim=1)  # (B, M, D)
+            if z_hat.is_cuda and _HAS_MAMBA_CHUNK_SCAN:
+                z_bar, prev = self._scan_mamba(
+                    z_hat_f,
+                    p_chunks_f,
+                    prev,
+                    chunk_mask,
+                    has_state=state is not None,
+                    use_cache=use_cache,
+                )
+            else:
+                z_bar_steps = []
+                for m in range(M):
+                    pm = p_chunks_f[:, m : m + 1]
+                    updated = pm * z_hat_f[:, m] + (1.0 - pm) * prev
+                    if chunk_mask is not None:
+                        prev = torch.where(chunk_mask[:, m : m + 1], updated, prev)
+                    else:
+                        prev = updated
+                    z_bar_steps.append(prev)
+                z_bar = torch.stack(z_bar_steps, dim=1)  # (B, M, D)
 
             cumsum_b = b_orig.cumsum(dim=1).long()
             has_chunk = cumsum_b > 0
