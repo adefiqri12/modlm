@@ -148,3 +148,107 @@ def test_hnet_stage_uses_rmsnorm_and_zero_res_proj():
     assert out.shape == (2, 10, 16)
     assert r_loss.ndim == 0
     assert torch.isfinite(out).all() and torch.isfinite(r_loss)
+
+
+def test_dynamic_dechunker_mamba_scan_equivalence():
+    import modlm.blocks.hnet as hnet_mod
+
+    torch.manual_seed(0)
+
+    def ref_mamba_chunk_scan_combined(
+        x,
+        dt,
+        A,
+        B,
+        C,
+        chunk_size,
+        initial_states=None,
+        dt_softplus=False,
+        return_final_states=False,
+    ):
+        assert not dt_softplus
+        assert chunk_size == 256
+        bsz, seqlen, nheads, headdim = x.shape
+        dstate = B.shape[-1]
+        h = (
+            initial_states.clone()
+            if initial_states is not None
+            else x.new_zeros((bsz, nheads, headdim, dstate))
+        )
+        ys = []
+        for t in range(seqlen):
+            dA = torch.exp(A.view(1, nheads, 1, 1) * dt[:, t].view(bsz, nheads, 1, 1))
+            dt_x = dt[:, t].view(bsz, nheads, 1, 1) * x[:, t].unsqueeze(-1) * B[:, t].view(bsz, 1, 1, dstate)
+            h = dA * h + dt_x
+            y = (h * C[:, t].view(bsz, 1, 1, dstate)).sum(dim=-1)
+            ys.append(y)
+        out = torch.stack(ys, dim=1)
+        if return_final_states:
+            return out, h
+        return out
+
+    dechunker = DynamicDechunker()
+    z_hat_loop = torch.randn(2, 4, 8, requires_grad=True)
+    p_chunks_loop = torch.tensor(
+        [[1.0, 0.6, 0.25, 0.8], [0.9, 0.7, 0.0, 0.0]], requires_grad=True
+    )
+    p_orig = torch.rand(2, 7)
+    b_orig = torch.tensor(
+        [[1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0], [1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]]
+    )
+    chunk_mask = torch.tensor([[True, True, True, True], [True, True, False, False]])
+    init_prev = torch.randn(2, 8)
+    state = hnet_mod.DeChunkState(last_val=init_prev)
+
+    out_loop, next_loop = dechunker(
+        z_hat_loop, p_chunks_loop, p_orig, b_orig, chunk_mask=chunk_mask, state=state, use_cache=True
+    )
+    out_loop.sum().backward()
+
+    z_hat_mamba = z_hat_loop.detach().clone().requires_grad_(True)
+    p_chunks_mamba = p_chunks_loop.detach().clone().requires_grad_(True)
+
+    orig_fn = hnet_mod.mamba_chunk_scan_combined
+    orig_flag = hnet_mod._HAS_MAMBA_CHUNK_SCAN
+    try:
+        hnet_mod.mamba_chunk_scan_combined = ref_mamba_chunk_scan_combined
+        hnet_mod._HAS_MAMBA_CHUNK_SCAN = True
+
+        # CPU input still uses fallback loop even when mamba_ssm is available
+        out_cpu, next_cpu = dechunker(
+            z_hat_mamba, p_chunks_mamba, p_orig, b_orig, chunk_mask=chunk_mask, state=state, use_cache=True
+        )
+        assert torch.allclose(out_cpu, out_loop, atol=1e-6)
+        assert torch.allclose(next_cpu.last_val, next_loop.last_val, atol=1e-6)
+
+        # Verify _scan_mamba matches loop forward and backward
+        z_bar_mamba, prev_mamba = dechunker._scan_mamba(
+            z_hat_mamba.float(),
+            p_chunks_mamba.float().clamp(1e-4, 1.0 - 1e-4),
+            init_prev.float(),
+            chunk_mask,
+            has_state=True,
+            use_cache=True,
+        )
+        z_bar_mamba.sum().backward()
+
+        z_hat_ref = z_hat_loop.detach().clone().requires_grad_(True)
+        p_chunks_ref = p_chunks_loop.detach().clone().requires_grad_(True)
+        p_ref = p_chunks_ref.float().clamp(1e-4, 1.0 - 1e-4)
+        prev_ref = init_prev.float()
+        steps = []
+        for m in range(4):
+            pm = p_ref[:, m : m + 1]
+            upd = pm * z_hat_ref[:, m] + (1.0 - pm) * prev_ref
+            prev_ref = torch.where(chunk_mask[:, m : m + 1], upd, prev_ref)
+            steps.append(prev_ref)
+        z_bar_ref = torch.stack(steps, dim=1)
+        z_bar_ref.sum().backward()
+
+        assert torch.allclose(z_bar_mamba, z_bar_ref, atol=1e-5)
+        assert torch.allclose(prev_mamba, prev_ref, atol=1e-5)
+        assert torch.allclose(z_hat_mamba.grad, z_hat_ref.grad, atol=1e-5)
+        assert torch.allclose(p_chunks_mamba.grad, p_chunks_ref.grad, atol=1e-5)
+    finally:
+        hnet_mod.mamba_chunk_scan_combined = orig_fn
+        hnet_mod._HAS_MAMBA_CHUNK_SCAN = orig_flag
