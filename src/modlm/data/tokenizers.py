@@ -188,10 +188,12 @@ class ByteTokenizer:
         self.vocab_size = 256
         self.bos_idx = 254
         self.eos_idx = 255
+        self.bos_token_id = self.bos_idx
+        self.eos_token_id = self.eos_idx
         self.dtype = np.uint8
 
     def encode(self, seqs, add_bos=False, add_eos=False, **kwargs):
-        # seqs: list[str] -> list[{"input_ids": (T,)}]
+        # seqs: list[str] -> list[{"input_ids": (T,)} uint8]
         total_outputs = []
         for text in seqs:
             text_byte = text.encode("utf-8")

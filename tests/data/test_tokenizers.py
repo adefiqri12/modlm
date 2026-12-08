@@ -30,6 +30,8 @@ def test_byte_tokenizer_roundtrip_and_bos_eos():
     assert tok.vocab_size == 256
     assert tok.bos_idx == 254
     assert tok.eos_idx == 255
+    assert tok.bos_token_id == tok.bos_idx
+    assert tok.eos_token_id == tok.eos_idx
 
     seqs = ["hello", "wörld"]
     outputs = tok.encode(seqs)
